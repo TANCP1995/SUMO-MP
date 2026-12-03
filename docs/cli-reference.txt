@@ -1,0 +1,318 @@
+usage: sumo-mp [-h] [--version] [--config CONFIG] [--backend {traci,libsumo}]
+               [--binary BINARY] [--gui] [--gui-delay GUI_DELAY] [--seed SEED]
+               [--end-time END_TIME] [--control-start CONTROL_START]
+               [--control-end CONTROL_END] [--tls TLS]
+               [--initial-phase {strict,first-green}]
+               [--reader {auto,direct,subscription}]
+               [--pressure {q,q-halt,pw,cv-mp}]
+               [--length-weighted | --no-length-weighted]
+               [--stop-speed STOP_SPEED] [--observation {all,subset}]
+               [--vehicle-type VEHICLE_TYPE] [--turning-window TURNING_WINDOW]
+               [--right-turn-mode {movement_separate,approach_aggregate}]
+               [--timescale {fixed,variable}] [--interval INTERVAL]
+               [--min-interval MIN_INTERVAL] [--max-interval MAX_INTERVAL]
+               [--interval-grid INTERVAL_GRID]
+               [--switching-loss SWITCHING_LOSS]
+               [--selection-loss SELECTION_LOSS] [--kappa KAPPA]
+               [--rho-max RHO_MAX] [--yellow YELLOW] [--all-red ALL_RED]
+               [--min-green-time MIN_GREEN_TIME]
+               [--max-green-time MAX_GREEN_TIME]
+               [--phase-green-limits PHASE_GREEN_LIMITS]
+               [--constraint-policy {decision,strict-green}]
+               [--flow-window FLOW_WINDOW]
+               [--load-estimator {auto,all,subset}]
+               [--sample-penetration SAMPLE_PENETRATION]
+               [--no-storage-correction]
+               [--storage-mode {auto,connection,movement,link}]
+               [--storage-turning {route-intent,rolling}]
+               [--storage-factor STORAGE_FACTOR] [--jam-density JAM_DENSITY]
+               [--storage-estimator {all,subset}]
+               [--storage-sample-penetration STORAGE_SAMPLE_PENETRATION]
+               [--topology {auto,edge}] [--net-file NET_FILE]
+               [--vehicle-class VEHICLE_CLASS] [--no-channelized]
+               [--min-logical-link-length MIN_LOGICAL_LINK_LENGTH]
+               [--short-signal-lane-warning-length SHORT_SIGNAL_LANE_WARNING_LENGTH]
+               [--max-red-time MAX_RED_TIME]
+               [--service-weighting {total,lane-average}]
+               [--service-model {auto,nominal,head-adjusted,effective}]
+               [--no-discharge-feedback] [--no-receiving-correction]
+               [--feedback-recovery-intervals FEEDBACK_RECOVERY_INTERVALS]
+               [--feedback-min-green FEEDBACK_MIN_GREEN]
+               [--feedback-min-waiting-cv FEEDBACK_MIN_WAITING_CV]
+               [--head-observation {auto,none,all,subset}]
+               [--head-distance HEAD_DISTANCE]
+               [--capacity-config CAPACITY_CONFIG]
+               [--saturation-flow SATURATION_FLOW]
+               [--vehicle-weighting {none,passengers}]
+               [--vehicle-weight-scope {both,upstream}]
+               [--vehicle-class-weights VEHICLE_CLASS_WEIGHTS]
+               [--vehicle-type-weights VEHICLE_TYPE_WEIGHTS]
+               [--zero-person-count-is-known] [--no-transit-stop-aware]
+               [--transit-stop-class TRANSIT_STOP_CLASS]
+               [--topology-report TOPOLOGY_REPORT]
+               [--capacity-report CAPACITY_REPORT] [--log LOG]
+               [--diagnostics-dir DIAGNOSTICS_DIR]
+               [--diagnostic {manifest,topology,capacity,profile,decisions,states,turns,pressure,services,phase_scores,heads,load,storage,signals,vehicles,constraints,control_window,all}]
+               [--diagnostic-tls DIAGNOSTIC_TLS]
+               [--diagnostic-start DIAGNOSTIC_START]
+               [--diagnostic-end DIAGNOSTIC_END]
+               [--diagnostic-every DIAGNOSTIC_EVERY]
+               [--diagnostic-uncompressed] [--profile [PROFILE]]
+               [sumocfg]
+
+SUMO Max-Pressure traffic signal controller
+
+positional arguments:
+  sumocfg               SUMO configuration file (.sumocfg). (default: None)
+
+options:
+  -h, --help            show this help message and exit
+  --version             show program's version number and exit
+  --config CONFIG       Run a data-only JSON experiment configuration (use
+                        alone). (default: None)
+
+Simulation:
+  --backend {traci,libsumo}
+                        Simulator interface: TraCI or libsumo. (default:
+                        traci)
+  --binary BINARY       SUMO executable name or path. (default: sumo)
+  --gui                 Open SUMO-GUI, start automatically and close on exit
+                        (TraCI only). (default: False)
+  --gui-delay GUI_DELAY
+                        GUI delay in milliseconds per simulation step.
+                        (default: 0)
+  --seed SEED           SUMO random seed. (default: 0)
+  --end-time END_TIME   Stop at this absolute simulation time in seconds.
+                        (default: None)
+  --control-start CONTROL_START
+                        Requested MP start, seconds relative to simulation
+                        start; soft takeover. (default: 0.0)
+  --control-end CONTROL_END
+                        Requested MP end, seconds relative to simulation
+                        start; soft release after current frame. (default:
+                        None)
+  --tls TLS             Traffic light ID to control; repeat to select multiple
+                        signals (default: all). (default: None)
+  --initial-phase {strict,first-green}
+                        Require an approved starting green, or select the
+                        first green at an empty time-zero start. (default:
+                        strict)
+  --reader {auto,direct,subscription}
+                        Automatic reader selection, direct getters or batched
+                        vehicle subscriptions. (default: auto)
+
+Pressure and observation:
+  --pressure {q,q-halt,pw,cv-mp}
+                        Movement pressure: q (vehicle count), q-halt (stopped
+                        vehicles), pw (position-weighted) or cv-mp
+                        (elapsed/free-flow time). Legacy cv and q-density are
+                        accepted. (default: cv-mp)
+  --length-weighted, --no-length-weighted
+                        Divide Q/Halt-Q per-vehicle weights by full logical-
+                        link length (metres). Only for q or q-halt. (default:
+                        None)
+  --stop-speed STOP_SPEED
+                        Halt-Q speed threshold in m/s. (default: 0.1)
+  --observation {all,subset}
+                        Use all vehicles or only the specified vehicle type
+                        IDs. Omit for automatic scope selection. Legacy cv is
+                        an alias for subset. (default: None)
+  --vehicle-type VEHICLE_TYPE
+                        Exact observed SUMO vehicle type ID; repeat for
+                        multiple types. (default: None)
+  --turning-window TURNING_WINDOW
+                        Rolling turning-probability window in seconds.
+                        (default: 300)
+  --right-turn-mode {movement_separate,approach_aggregate}
+                        Keep right-turn movement states separate, or aggregate
+                        eligible states by approach. (default:
+                        movement_separate)
+
+Decision timing:
+  --timescale {fixed,variable}
+                        Fixed decision intervals or variable VT-MP intervals.
+                        (default: fixed)
+  --interval INTERVAL   Fixed decision interval in seconds. (default: 15)
+  --min-interval MIN_INTERVAL
+                        Minimum planned VT decision interval in seconds.
+                        (default: 5)
+  --max-interval MAX_INTERVAL
+                        Maximum planned VT decision interval in seconds.
+                        (default: 60)
+  --interval-grid INTERVAL_GRID
+                        VT interval grid in seconds; planned intervals round
+                        up, receiving-space limits round down. (default: 1)
+  --switching-loss SWITCHING_LOSS
+                        Equivalent service loss per phase change in seconds;
+                        omit for max(0, yellow + all-red - 0.5). (default:
+                        None)
+  --selection-loss SELECTION_LOSS
+                        Optional equivalent service loss for interrupted
+                        movements in phase scoring, in seconds. (default:
+                        None)
+  --kappa KAPPA         VT scaling factor, greater than 1 and at most 2.
+                        (default: 1.6)
+  --rho-max RHO_MAX     Upper load bound used in the VT interval formula (raw
+                        load is still reported). (default: 0.9)
+  --yellow YELLOW       Physical yellow clearance duration in seconds.
+                        (default: 3)
+  --all-red ALL_RED     Physical all-red clearance duration in seconds.
+                        (default: 1)
+  --min-green-time MIN_GREEN_TIME
+                        Minimum continuous phase green (seconds); default
+                        preserves legacy initialization. (default: 1)
+  --max-green-time MAX_GREEN_TIME
+                        Maximum continuous phase green (seconds); omitted
+                        disables. (default: None)
+  --phase-green-limits PHASE_GREEN_LIMITS
+                        JSON map TLS -> phase index -> {min,max}; indices are
+                        compiled candidate indices. (default: None)
+  --constraint-policy {decision,strict-green}
+                        Check limits at normal decisions or insert a decision
+                        at the max-green deadline. (default: decision)
+
+Load and receiving space:
+  --flow-window FLOW_WINDOW
+                        Rolling arrival-rate window in seconds. (default: 300)
+  --load-estimator {auto,all,subset}
+                        Auto follows pressure observation. Subset-only VT
+                        cannot use full-vehicle arrivals. Legacy cv is
+                        accepted. (default: auto)
+  --sample-penetration SAMPLE_PENETRATION
+                        Known representative sample fraction in (0, 1] for
+                        arrival-rate estimation (legacy --cv-penetration
+                        accepted). (default: None)
+  --no-storage-correction
+                        Disable the VT downstream receiving-space correction.
+                        (default: False)
+  --storage-mode {auto,connection,movement,link}
+                        auto: direct target-lane queue tails, unless legacy
+                        aggregate overrides are supplied. (default: auto)
+  --storage-turning {route-intent,rolling}
+                        Movement storage: current route sample, or rolling
+                        downstream turn proportions. (default: route-intent)
+  --storage-factor STORAGE_FACTOR
+                        Usable fraction of nominal receiving storage
+                        (effective scoring and VT). (default: 0.9)
+  --jam-density JAM_DENSITY
+                        Nominal jam density in vehicles per metre of eligible
+                        lane. (default: 0.15)
+  --storage-estimator {all,subset}
+                        Storage observations: all or subset. Omit to follow
+                        the observation scope. Legacy cv is accepted.
+                        (default: None)
+  --storage-sample-penetration STORAGE_SAMPLE_PENETRATION
+                        Known representative sample fraction for legacy link
+                        occupancy only; queue tails do not require penetration
+                        (legacy --storage-cv-penetration accepted). (default:
+                        None)
+
+Topology and service capacity:
+  --topology {auto,edge}
+                        Automatically compile logical links, or use physical
+                        edges directly. (default: auto)
+  --net-file NET_FILE   Explicit network XML path; must match the network used
+                        by SUMO. (default: None)
+  --vehicle-class VEHICLE_CLASS
+                        Restrict the modeled vehicle classes; repeat for
+                        multiple classes (default: all vehicular classes).
+                        (default: None)
+  --no-channelized      Disable automatic channelized right-turn side-port
+                        recognition. (default: False)
+  --min-logical-link-length MIN_LOGICAL_LINK_LENGTH
+                        Extend short signal-adjacent logical links along an
+                        unambiguous main road; 0 disables. (default: 25.0)
+  --short-signal-lane-warning-length SHORT_SIGNAL_LANE_WARNING_LENGTH
+                        Warn for shorter physical signal approach lanes; 0
+                        disables. (default: 5.0)
+  --max-red-time MAX_RED_TIME
+                        Demand-aware red priority at normal decisions
+                        (seconds); omitted disables. Never shortens intervals.
+                        (default: None)
+  --service-weighting {total,lane-average}
+                        Phase scoring only: total rate or rate divided by
+                        fixed physical movement lane count. (default: total)
+  --service-model {auto,nominal,head-adjusted,effective}
+                        Auto: Q/Halt-Q nominal; PW/CV-MP effective. Explicit
+                        modes support ablations. (default: auto)
+  --no-discharge-feedback
+                        Disable observed-discharge component of effective
+                        service. (default: False)
+  --no-receiving-correction
+                        Disable receiving-space component of effective
+                        service. (default: False)
+  --feedback-recovery-intervals FEEDBACK_RECOVERY_INTERVALS
+  --feedback-min-green FEEDBACK_MIN_GREEN
+  --feedback-min-waiting-cv FEEDBACK_MIN_WAITING_CV
+  --head-observation {auto,none,all,subset}
+                        Head component of effective/head-adjusted scoring:
+                        auto follows observation; none disables head only;
+                        subset uses credible stopped selected vehicles.
+                        (default: auto)
+  --head-distance HEAD_DISTANCE
+                        Maximum observed vehicle front-to-stop-line distance
+                        for credible head observation (m). (default: 3.0)
+  --capacity-config CAPACITY_CONFIG
+                        Read nominal lane/movement capacity calibration from
+                        JSON. (default: None)
+  --saturation-flow SATURATION_FLOW
+                        Nominal saturation flow per lane in vehicles/hour;
+                        overrides the JSON global value. (default: None)
+
+Passenger and transit weighting:
+  --vehicle-weighting {none,passengers}
+                        Unweighted pressure or passenger-weighted pressure.
+                        (default: none)
+  --vehicle-weight-scope {both,upstream}
+                        Apply passenger/priority weight to both pressure
+                        states or upstream only. (default: both)
+  --vehicle-class-weights VEHICLE_CLASS_WEIGHTS
+                        JSON mapping of vehicle classes to fallback passenger
+                        weights. (default: None)
+  --vehicle-type-weights VEHICLE_TYPE_WEIGHTS
+                        JSON mapping of exact vehicle type IDs to fallback
+                        passenger weights. (default: None)
+  --zero-person-count-is-known
+                        Treat reported zero onboard persons as genuine zero
+                        weight. (default: False)
+  --no-transit-stop-aware
+                        Include transit vehicles before they complete
+                        scheduled platform stops on the current link.
+                        (default: False)
+  --transit-stop-class TRANSIT_STOP_CLASS
+                        Vehicle class subject to platform-stop eligibility;
+                        repeat for multiple classes (default: bus, tram).
+                        (default: None)
+
+Reports:
+  --topology-report TOPOLOGY_REPORT
+                        Write the logical network as JSON to this path.
+                        (default: None)
+  --capacity-report CAPACITY_REPORT
+                        Write lane, movement and vehicle-class service CSV
+                        reports. (default: None)
+  --log LOG             Opt-in legacy decision CSV; omitted writes no CSV.
+                        (default: None)
+  --diagnostics-dir DIAGNOSTICS_DIR
+                        Directory for selected streamed diagnostics. (default:
+                        None)
+  --diagnostic {manifest,topology,capacity,profile,decisions,states,turns,pressure,services,phase_scores,heads,load,storage,signals,vehicles,constraints,control_window,all}
+                        Repeat to enable named diagnostic groups; all enables
+                        every group. (default: None)
+  --diagnostic-tls DIAGNOSTIC_TLS
+                        Limit decision diagnostics to selected TLS; repeat.
+                        (default: None)
+  --diagnostic-start DIAGNOSTIC_START
+                        Start diagnostic time (seconds). (default: None)
+  --diagnostic-end DIAGNOSTIC_END
+                        End diagnostic time (seconds). (default: None)
+  --diagnostic-every DIAGNOSTIC_EVERY
+                        Minimum simulation seconds between records per
+                        group/TLS; signal events are never subsampled.
+                        (default: 0)
+  --diagnostic-uncompressed
+                        Use plain JSON Lines rather than gzip. (default:
+                        False)
+  --profile [PROFILE]   Write wall-clock timings and operation counts to JSON
+                        (path when no argument is given: mp_profile.json).
+                        (default: None)

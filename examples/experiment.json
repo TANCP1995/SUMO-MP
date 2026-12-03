@@ -1,0 +1,15 @@
+{
+  "controller": {
+    "sumocfg": "scenario.sumocfg",
+    "pressure": "cv-mp",
+    "timescale": "variable",
+    "seed": 1,
+    "min_interval": 5,
+    "max_interval": 60,
+    "log_path": "decisions.csv"
+  },
+  "run": {
+    "control_start": 900,
+    "control_end": 4500
+  }
+}

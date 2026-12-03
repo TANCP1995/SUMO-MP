@@ -1,0 +1,6 @@
+include README.md CHANGELOG.md CITATION.cff CONTRIBUTING.md MANIFEST.in .gitignore
+recursive-include docs *.md *.txt
+recursive-include examples *.py *.md *.json
+recursive-include tests test_*.py
+recursive-include validation *.md *.json *.txt
+global-exclude __pycache__ *.py[cod]

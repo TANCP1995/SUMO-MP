@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sumo-mp"
+version = "1.0.0"
+description = "Max-Pressure traffic signal control for SUMO"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name="Chaopeng Tan"}]
+maintainers = [{name="Chaopeng Tan"}]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+]
+keywords = ["SUMO", "max-pressure", "traffic signal control", "transportation", "traffic simulation"]
+
+[project.optional-dependencies]
+traci = ["traci>=1.20"]
+libsumo = ["libsumo>=1.20"]
+vt = ["scipy>=1.9"]
+dev = ["scipy>=1.9", "build>=1.2", "twine>=5"]
+
+[project.scripts]
+sumo-mp = "sumo_mp.cli:main"
+sumo-mp-topology = "sumo_mp.cli:topology_main"
+
+[project.urls]
+Repository = "https://github.com/TANCP1995/SUMO-MP"
+"Author profile" = "https://tu-dresden.de/bu/verkehr/vis/vpa/die-professur/Beschaeftigte/dr-chaopeng-tan"
+ORCID = "https://orcid.org/0000-0003-4737-5304"
+"CV-MP paper" = "https://doi.org/10.1016/j.trb.2025.103387"
+"VT-MP preprint" = "https://arxiv.org/abs/2610.32280"
+
+[tool.setuptools]
+packages = ["sumo_mp"]

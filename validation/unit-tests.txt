@@ -1,0 +1,49 @@
+SUMO-MP 1.0.0
+Python 3.13.5, SciPy 1.17.0, Linux
+Command: python -m unittest discover -s tests -v
+
+test_asynchronous_variable_release (test_control_window.ControlWindowTests.test_asynchronous_variable_release) ... ok
+test_diagnostics_and_config (test_control_window.ControlWindowTests.test_diagnostics_and_config) ... ok
+test_early_close_reports_incomplete_without_signal_writes (test_control_window.ControlWindowTests.test_early_close_reports_incomplete_without_signal_writes) ... ok
+test_end_during_all_red (test_control_window.ControlWindowTests.test_end_during_all_red) ... ok
+test_exact_end_decision_boundary (test_control_window.ControlWindowTests.test_exact_end_decision_boundary) ... ok
+test_legacy_default (test_control_window.ControlWindowTests.test_legacy_default) ... ok
+test_native_program_change_before_and_during (test_control_window.ControlWindowTests.test_native_program_change_before_and_during) ... ok
+test_nema_fails_before_writes (test_control_window.ControlWindowTests.test_nema_fails_before_writes) ... ok
+test_no_end_and_substep_start (test_control_window.ControlWindowTests.test_no_end_and_substep_start) ... ok
+test_nonzero_origin_transition_and_soft_end (test_control_window.ControlWindowTests.test_nonzero_origin_transition_and_soft_end) ... ok
+test_preserve_remaining_native_green (test_control_window.ControlWindowTests.test_preserve_remaining_native_green) ... ok
+test_supported_native_types (test_control_window.ControlWindowTests.test_supported_native_types) ... ok
+test_validation (test_control_window.ControlWindowTests.test_validation) ... ok
+test_warmup_observation_keeps_arrivals_and_visit_age (test_control_window.ControlWindowTests.test_warmup_observation_keeps_arrivals_and_visit_age) ... ok
+test_window_too_short_no_takeover (test_control_window.ControlWindowTests.test_window_too_short_no_takeover) ... ok
+test_effective_full_controller (test_effective_service.TestController.test_effective_full_controller) ... ok
+test_nominal_full_controller (test_effective_service.TestController.test_nominal_full_controller) ... ok
+test_subset_controller_no_hidden_reads (test_effective_service.TestController.test_subset_controller_no_hidden_reads) ... ok
+test_vt_controller (test_effective_service.TestController.test_vt_controller) ... ok
+test_crossing_count_and_red (test_effective_service.TestService.test_crossing_count_and_red) ... ok
+test_default_and_override (test_effective_service.TestService.test_default_and_override) ... ok
+test_exact_target_overrides_ambiguity (test_effective_service.TestService.test_exact_target_overrides_ambiguity) ... ok
+test_feedback_green_and_recovery (test_effective_service.TestService.test_feedback_green_and_recovery) ... ok
+test_head (test_effective_service.TestService.test_head) ... ok
+test_multi_target_no_duplicate_lane (test_effective_service.TestService.test_multi_target_no_duplicate_lane) ... ok
+test_partial_two_intervals (test_effective_service.TestService.test_partial_two_intervals) ... ok
+test_shared_receiver (test_effective_service.TestService.test_shared_receiver) ... ok
+test_tail_and_no_sample (test_effective_service.TestService.test_tail_and_no_sample) ... ok
+test_vt_storage_shared_and_stock (test_effective_service.TestService.test_vt_storage_shared_and_stock) ... ok
+test_exact_key_and_eviction (test_performance.LoadCacheTests.test_exact_key_and_eviction) ... ok
+test_fresh_results_and_fallback (test_performance.ReaderTests.test_fresh_results_and_fallback) ... ok
+test_subset_type_snapshot (test_performance.ReaderTests.test_subset_type_snapshot) ... ok
+test_ambiguity (test_short_links.ShortLinkTests.test_ambiguity) ... ok
+test_disable (test_short_links.ShortLinkTests.test_disable) ... ok
+test_exact_threshold (test_short_links.ShortLinkTests.test_exact_threshold) ... ok
+test_free_flow_speed_change (test_short_links.ShortLinkTests.test_free_flow_speed_change) ... ok
+test_multiple_steps_side_ports_routes (test_short_links.ShortLinkTests.test_multiple_steps_side_ports_routes) ... ok
+test_negative_threshold (test_short_links.ShortLinkTests.test_negative_threshold) ... ok
+test_stop_at_signal (test_short_links.ShortLinkTests.test_stop_at_signal) ... ok
+test_warning_not_network_edit (test_short_links.ShortLinkTests.test_warning_not_network_edit) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 0.322s
+
+OK

@@ -1,0 +1,52 @@
+# Python and build products
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.whl
+*.zip
+*.tar.gz
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Simulation outputs and local/private experiment archives
+results/
+outputs/
+diagnostics/
+*_results/
+*.log
+*.jsonl
+*.jsonl.gz
+*.csv.gz
+tripinfo*.xml
+summary*.xml
+statistics*.xml
+*.out.xml
+*.output.xml
+profile.json
+topology.json
+decisions.csv
+OSTpaper/
+private_data/
+restricted_data/
+
+# Local benchmark inputs and experiment workspaces (not public examples)
+/benchmark/
+/benchmarks/
+/networks/
+/frozen_input/
+/release_benchmark_results/
