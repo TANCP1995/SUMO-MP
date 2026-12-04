@@ -1,0 +1,20 @@
+{
+  "title": "SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO",
+  "upload_type": "software",
+  "description": "SUMO-MP is a Python package for implementing, benchmarking, and extending max-pressure traffic signal control in microscopic SUMO simulations. It provides logical network construction, traffic observation, pressure formulations, service estimation, fixed and variable decision intervals, signal execution, and public research extension interfaces.",
+  "creators": [
+    {
+      "name": "Tan, Chaopeng",
+      "affiliation": "Chair of Traffic Process Automation, TUD Dresden University of Technology, Germany",
+      "orcid": "0000-0003-4737-5304"
+    }
+  ],
+  "license": "EPL-2.0",
+  "keywords": [
+    "traffic signal control",
+    "max-pressure",
+    "SUMO",
+    "research software",
+    "reproducibility"
+  ]
+}

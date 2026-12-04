@@ -14,7 +14,7 @@ libsumo Python interface. SciPy is required for VT-MP. Install the supplied
 wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.1-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.2-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 

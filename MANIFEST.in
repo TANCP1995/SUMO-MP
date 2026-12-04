@@ -1,4 +1,4 @@
-include README.md CHANGELOG.md CITATION.cff CONTRIBUTING.md MANIFEST.in .gitignore
+include LICENSE AUTHORS.md .zenodo.json README.md CHANGELOG.md CITATION.cff CONTRIBUTING.md MANIFEST.in .gitignore
 recursive-include docs *.md *.txt
 recursive-include examples *.py *.md *.json
 recursive-include tests test_*.py

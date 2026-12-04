@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2]
+
+- Prepare the first public release under the Eclipse Public License 2.0 (EPL-2.0).
+- Add software authorship and Zenodo archival metadata.
+- Include the license in the Python distribution. Control algorithms and defaults are unchanged.
+
 ## [1.0.1]
 
 - Recognize near-side channelized turns in both left- and right-hand traffic.
