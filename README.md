@@ -1,5 +1,7 @@
 # SUMO-MP
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24838007.svg)](https://doi.org/10.5281/zenodo.24838007)
+
 Max-Pressure traffic signal control for existing Eclipse SUMO simulations.
 SUMO-MP is a separate Python package; it does not modify SUMO itself.
 
@@ -52,6 +54,8 @@ if SUMO is not on PATH and `--gui` for visualization with TraCI.
 - [Changes](CHANGELOG.md) | [Contributing](CONTRIBUTING.md)
 
 ## Citation
+
+Zenodo software archive: [10.5281/zenodo.24838007](https://doi.org/10.5281/zenodo.24838007).
 
 See [CITATION.cff](CITATION.cff) for software citation metadata and the user guide
 for references to the control methods. SUMO-MP is not an official SUMO component.
