@@ -14,7 +14,7 @@ libsumo Python interface. SciPy is required for VT-MP. Install the supplied
 wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.0-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.1-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -197,8 +197,9 @@ round trips, but verify behavioral equivalence and benchmark it separately.
 
 ## Limitations
 
-- Tested on right-hand-traffic scenarios. Left-hand channelized turns and special
-  signal structures need dedicated validation. NEMA is unsupported for soft handovers.
+- Near-side channelized topology is recognized for both traffic sides and has
+  static regression coverage. Left-hand closed-loop behavior and special signal
+  structures still need dedicated validation. NEMA is unsupported for soft handovers.
 - Native program switching during a scheduled window or concurrent external
   control is not supported. An original program change can defer acquisition.
 - In subset mode, unknown queue heads or receiving space rely on explicit

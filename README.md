@@ -18,7 +18,7 @@ SUMO-MP is a separate Python package; it does not modify SUMO itself.
 Use Python 3.10 or later and install SUMO separately. Install the supplied wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.0-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.1-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 

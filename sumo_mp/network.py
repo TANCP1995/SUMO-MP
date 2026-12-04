@@ -449,6 +449,17 @@ class LogicalNetworkBuilder:
                 dist += es[prv].length
             return None
 
+        # A U-turn is an explicit side movement, never a main-road continuation.
+        # Do not discard mixed-direction edge pairs or any physical connections.
+        def is_uturn(a, b):
+            return all(c.get('dir') in ('t', 'T') for c in conn[a, b])
+
+        def forward_successors(a):
+            return {b for b in succ[a] if not is_uturn(a, b)}
+
+        def forward_predecessors(b):
+            return {a for a in pred[b] if not is_uturn(a, b)}
+
         def branch_path(r):
             path = [r]
             dist = es[r].length
@@ -460,7 +471,7 @@ class LogicalNetworkBuilder:
                 d = next(iter(succ[last]))
                 if d in path:
                     return None
-                if len(pred[d]) > 1:
+                if len(forward_predecessors(d)) > 1:
                     return (path, d)
                 if len(incoming[n]) != 1 or len(outgoing[n]) != 1:
                     return None
@@ -470,33 +481,38 @@ class LogicalNetworkBuilder:
         bypasses = []
         side_conn = set()
         branch_edges = set()
-        if self.channelized and root.get('lefthand', 'false').lower() not in ('true', '1'):
+        left_hand = root.get('lefthand', 'false').lower() in ('true', '1')
+        uturn_ports = set()
+        bypass_main = set()
+        if self.channelized:
             for a in sorted(es):
                 n = es[a].target
-                if hard(n) or len(succ[a]) != 2:
+                forward = forward_successors(a)
+                if hard(n) or len(forward) != 2:
                     continue
                 candidates = []
-                for b in sorted(succ[a]):
+                for b in sorted(forward):
                     if not main(a, b):
                         continue
                     t = trace_to_tls(b)
                     if t is None:
                         continue
-                    r = next(iter(succ[a] - {b}))
+                    r = next(iter(forward - {b}))
                     result = branch_path(r)
                     if result is None:
                         continue
                     path, d = result
-                    if len(pred[d]) != 2 or len(pred[r]) != 1:
+                    parents = forward_predecessors(d)
+                    if len(parents) != 2 or len(pred[r]) != 1:
                         continue
-                    c = next(iter(pred[d] - {path[-1]}))
+                    c = next(iter(parents - {path[-1]}))
                     if not main(c, d):
                         continue
                     u = trace_from_tls(c)
                     if u is None or u[0] != t[0]:
                         continue
                     angle = _turn(es[t[1][-1]], es[u[1][0]])
-                    if angle is None or not -160 <= angle <= -20:
+                    if angle is None or not -160 <= (-angle if left_hand else angle) <= -20:
                         continue
                     # Bypass may not itself contain a traffic light or an extra entry/exit.
                     if any((len(pred[x]) != 1 or len(succ[x]) != 1 for x in path)):
@@ -511,6 +527,17 @@ class LogicalNetworkBuilder:
                     continue
                 branch_edges.update(path)
                 side_conn.update(((a, path[0]), (path[-1], d)))
+                bypass_main.update(((a, b), (c, d)))
+                # Ignore explicit U-turns only at a proven bypass split/merge,
+                # and only when both roads also participate in straight main
+                # continuations. All other junction movements remain boundaries.
+                for node in (es[a].target, es[c].target):
+                    local = {(x, y) for x, y, _ in by_node[node]} - side_conn
+                    through = {(x, y) for x, y in local if straight(x, y)}
+                    uturn_ports.update((x, y) for x, y in local
+                                       if is_uturn(x, y)
+                                       and any(x == i for i, j in through)
+                                       and any(y == j for i, j in through))
                 bypasses.append({
                     'tls_node': tls,
                     'approach': [a, b],
@@ -527,7 +554,7 @@ class LogicalNetworkBuilder:
                 continue
             ins, outs = (incoming[n], outgoing[n])
             pairs = {(a, b) for a, b, _ in by_node[n]}
-            residual = pairs - side_conn
+            residual = pairs - side_conn - uturn_ports
             if n in tls_nodes:
                 reason = 'signal'
             elif n in roundabout_ports:
@@ -560,8 +587,8 @@ class LogicalNetworkBuilder:
                             crossing = True
                 # Geometrically incident but connection-disconnected roads are separate source/sink ports; they cannot
                 # exchange target traffic here.
-                covered_in = rin | {a for a, b in pairs & side_conn}
-                covered_out = rout | {b for a, b in pairs & side_conn}
+                covered_in = rin | {a for a, b in pairs & (side_conn | uturn_ports)}
+                covered_out = rout | {b for a, b in pairs & (side_conn | uturn_ports)}
                 if split or merge:
                     reason = 'split_merge' if split and merge else 'diverge' if split else 'merge'
                 elif crossing:
@@ -571,6 +598,15 @@ class LogicalNetworkBuilder:
                 elif len(residual) > 2:
                     reason = 'unresolved_multiple_directions'
                 elif any((not compatible(a, b) for a, b in residual)):
+                    # At a certified bypass endpoint the opposite direction
+                    # may change speed/permissions independently. Only join a
+                    # certified, compatible main pair; keep the other boundary.
+                    if (pairs & side_conn and len(residual) == 2
+                            and self._opposite(es, sorted(residual))
+                            and all(straight(a, b) for a, b in residual)):
+                        for a, b in sorted(residual & bypass_main):
+                            if compatible(a, b):
+                                joins[a] = b
                     reason = 'speed_or_permission_change'
                 elif any((any((c.get('dir') in ('t', 'T')
                 for c in conn[a, b])) or es[a].source == es[b].target for a, b in residual)):

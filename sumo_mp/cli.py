@@ -199,7 +199,7 @@ def main():
     group.add_argument(
         '--no-channelized',
         action='store_true',
-        help='Disable automatic channelized right-turn side-port recognition.',
+        help='Disable automatic channelized near-side turn side-port recognition.',
     )
     group.add_argument('--min-logical-link-length', type=float, default=25.0, help='Extend short signal-adjacent logical links along an unambiguous main road; 0 disables.')
     group.add_argument('--short-signal-lane-warning-length', type=float, default=5.0, help='Warn for shorter physical signal approach lanes; 0 disables.')
@@ -397,7 +397,7 @@ def topology_main():
         action='append',
         help='Optional vehicle-class restriction (repeatable); default: all'
     )
-    parser.add_argument('--no-channelized', action='store_true', help='Disable channelized right-turn recognition.')
+    parser.add_argument('--no-channelized', action='store_true', help='Disable channelized near-side turn recognition.')
     parser.add_argument('--min-logical-link-length', type=float, default=25.0)
     parser.add_argument('--short-signal-lane-warning-length', type=float, default=5.0)
     parser.add_argument('--approach-limit', type=float, default=180.0, help='Maximum approach trace length in metres.')

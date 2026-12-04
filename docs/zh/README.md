@@ -12,7 +12,7 @@ SUMO-MP 是面向 SUMO 微观仿真的 Max-Pressure 信号控制 Python 软件�
 VT-MP 使用 SciPy 的线性规划求解器。安装提供的 Wheel：
 
 ```sh
-python -m pip install "sumo_mp-1.0.0-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.1-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -172,7 +172,7 @@ controller.run(control_start=900, control_end=4500)
 
 ## 适用范围与限制
 
-- 已在右侧通行路网测试；左侧通行的渠化转向与特殊信号结构尚需专项验证，NEMA 暂不支持软交接。
+- 左右侧通行路网的近侧渠化转向已通过静态回归核查；左行路网闭环运行及特殊信号结构仍需专项验证，NEMA 暂不支持软交接。
 - 不支持控制时段内的原程序外部切换或并发信号写入；原程序变化可能推迟接管。
 - 部分观测下，未知队首和下游空间需要估计或回退规则，样本车辆不是全体车辆计数。
 - 仿真清空设置与下游空间估计不构成实际信号安全认证，也不能保证完全避免溢出。请先核查路网及标定参数。
