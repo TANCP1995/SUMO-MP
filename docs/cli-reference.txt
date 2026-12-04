@@ -217,7 +217,7 @@ Topology and service capacity:
                         Restrict the modeled vehicle classes; repeat for
                         multiple classes (default: all vehicular classes).
                         (default: None)
-  --no-channelized      Disable automatic channelized right-turn side-port
+  --no-channelized      Disable automatic channelized near-side turn side-port
                         recognition. (default: False)
   --min-logical-link-length MIN_LOGICAL_LINK_LENGTH
                         Extend short signal-adjacent logical links along an

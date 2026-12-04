@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use SUMO-MP, please cite the software version and the relevant method paper."
 title: SUMO-MP
-version: 1.0.0
+version: 1.0.1
 type: software
 repository-code: "https://github.com/TANCP1995/SUMO-MP"
 authors:
