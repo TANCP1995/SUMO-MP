@@ -2,6 +2,8 @@ cff-version: 1.2.0
 message: "If you use SUMO-MP, please cite the software version and the relevant method paper."
 title: SUMO-MP
 version: 1.0.2
+doi: 10.5281/zenodo.24838007
+date-released: 2026-12-04
 license: EPL-2.0
 type: software
 repository-code: "https://github.com/TANCP1995/SUMO-MP"
