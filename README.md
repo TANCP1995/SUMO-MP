@@ -58,7 +58,7 @@ if SUMO is not on PATH and `--gui` for visualization with TraCI.
 
 Zenodo software archive (all versions): [10.5281/zenodo.24838006](https://doi.org/10.5281/zenodo.24838006).
 
-For reproducible research using v1.0.2, cite the version-specific DOI: [10.5281/zenodo.24838007](https://doi.org/10.5281/zenodo.24838007).
+For reproducible research using v1.0.3, cite the version-specific DOI: [10.5281/zenodo.24876477](https://doi.org/10.5281/zenodo.24876477).
 
 See [CITATION.cff](CITATION.cff) for software citation metadata and the user guide
 for references to the control methods. SUMO-MP is not an official SUMO component.
