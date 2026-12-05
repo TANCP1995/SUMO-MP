@@ -37,6 +37,8 @@ from .extensions import (ObservationContext, PressureContext, ServiceContext, Ar
 from .green import GreenConstraint
 from .diagnostics import DiagnosticSink, DiagnosticOptions
 from .control_window import NativeSignal, validate_window
+from .clearance import (Clearance, inherit_clearances, SwitchHistory, clearance_floor,
+                        departing_states, direct_transition)
 
 
 @dataclass
@@ -56,6 +58,11 @@ class Signal:
     green_since: float | None = None
     retained: dict = field(default_factory=dict)
     deployed_state: str = ''
+    clearances: tuple[Clearance, ...] = ()
+    phase_losses: tuple[float, ...] = ()
+    switch_history: SwitchHistory = field(default_factory=SwitchHistory)
+    transition_states: dict = field(default_factory=dict)
+    direct: frozenset = frozenset()
 
 
 class MPController:
@@ -86,6 +93,8 @@ class MPController:
         max_interval=60.0,
         yellow_time=3.0,
         all_red_time=1.0,
+        clearance_mode='fixed',
+        clearance_scope='departing',
         vehicle_types=None,
         flow_window=300.0,
         turning_window=300.0,
@@ -358,6 +367,14 @@ class MPController:
             tls: effective_loss(yellow_time, all_red_time, v)
             for tls, v in switching_loss.items()
         } if isinstance(switching_loss, Mapping) else {}
+        if clearance_mode not in ('fixed', 'inherit'):
+            raise ValueError('clearance_mode must be fixed or inherit')
+        self.clearance_mode = clearance_mode
+        if clearance_scope not in ('departing', 'intersection'):
+            raise ValueError('clearance_scope must be departing or intersection')
+        self.clearance_scope = clearance_scope
+        self._switching_loss_override = switching_loss
+        self._fixed_clearance = Clearance(yellow_time, all_red_time)
         self.selection_loss = selection_loss
         if selection_loss is not None:
             for x in selection_loss.values() if isinstance(selection_loss, Mapping) else [selection_loss]:
@@ -554,8 +571,7 @@ class MPController:
         if not isfinite(self.step) or self.step <= 0:
             raise ValueError('Invalid SUMO step length')
         for value in (
-            self.yellow,
-            self.red,
+            *((self.yellow, self.red) if self.clearance_mode == 'fixed' else ()),
             *((self.min_green_time,) if not self.green.active else ()),
             *((self.minimum, self.maximum, self.interval_grid) if self.timescale == 'variable' else ())
         ):
@@ -570,7 +586,7 @@ class MPController:
             self.step,
             self.interval_grid
         )[0]
-        if shortest < self.yellow + self.red + (self.min_green_time if not self.green.active else self.step) - 1e-08:
+        if self.clearance_mode == 'fixed' and self.clearance_scope == 'intersection' and shortest < self.yellow + self.red + (self.min_green_time if not self.green.active else self.step) - 1e-08:
             raise ValueError('Decision interval must leave at least one green step after clearance')
         now = api.simulation.getTime()
         self._last_update_time = now
@@ -676,6 +692,8 @@ class MPController:
             links_by_tls[tls] = links
             self.known.update((pair(a, b) for group in links for a, b in group if pair(a, b) is not None))
         self.diagnostics['unused_signal_indices'] = {}
+        if self.clearance_mode == 'inherit':
+            self.diagnostics['inherited_clearances'] = {}
         for tls in ids:
             links = links_by_tls[tls]
             active = api.trafficlight.getProgram(tls)
@@ -772,6 +790,31 @@ class MPController:
                 frozenset(pair(a, b) for group in links for a, b in group),
             )
             signal = self.signals[tls]
+            if self.clearance_mode == 'inherit':
+                if active == 'online':
+                    raise ValueError(f'{tls}: inherited clearance requires a native signal program')
+                signal.clearances = inherit_clearances(tls, logic, candidates, states, self.step, scope=self.clearance_scope)
+                override = self._switching_loss_override
+                if isinstance(override, Mapping):
+                    override = override.get(tls)
+                signal.phase_losses = tuple(c.loss(override) for c in signal.clearances)
+                floor = self.min_green_time if not self.green.active else self.step
+                if len(signal.phases) > 1:
+                    for i,c in enumerate(signal.clearances):
+                        if self.clearance_scope == 'departing' and all(j==i or direct_transition(states[i],state) for j,state in enumerate(states)):
+                            continue
+                        if self.timescale == 'fixed':
+                            if shortest < c.total + floor - 1e-8:
+                                raise ValueError(f'{tls}: fixed interval too short for inherited clearance plus green')
+                        else:
+                            minimum = clearance_floor(self.minimum, c, floor, self.interval_grid)
+                            try:
+                                planned_grid_bounds(minimum, self.maximum, self.step, self.interval_grid)
+                            except ValueError as exc:
+                                raise ValueError(f'{tls}: VT maximum interval too short for inherited clearance plus green') from exc
+                self.diagnostics['inherited_clearances'][tls] = {'program':active,'phases':[
+                    {'phase':i,'state':p.state,'yellow':c.yellow,'all_red':c.all_red,'loss':loss}
+                    for i,(p,c,loss) in enumerate(zip(signal.phases,signal.clearances,signal.phase_losses))]}
             # Default compatibility: the initial approved phase is considered
             # already available for selection. Explicit limits
             # start the unknown-age initial phase clock at attach.
@@ -782,6 +825,12 @@ class MPController:
                     if m is not None:
                         signal.movement_indices.setdefault(m, set()).add(i)
             self._compile_transitions(signal)
+            if self.clearance_mode == 'fixed' and self.clearance_scope == 'departing':
+                needs_clearance = any(i!=j and (i,j) not in signal.direct
+                                      for i in range(len(signal.phases)) for j in range(len(signal.phases)))
+                floor = self.min_green_time if not self.green.active else self.step
+                if shortest < floor + (self._fixed_clearance.total if needs_clearance else 0.) - 1e-8:
+                    raise ValueError(f'{tls}: Decision interval must leave at least one green step after clearance')
             if self._lane_service is not None:
                 if self.network is not None:
                     head_permissions = permissions
@@ -991,7 +1040,7 @@ class MPController:
                 'observation':self.observation, 'vehicle_types':self.sample_types, 'pressure':self.pressure, 'length_weighted':self.length_weighted,
                 'timescale':self.timescale, 'decision_interval':self.decision_interval, 'loss':self.loss,'loss_by_tls':self.loss_by_tls,
                 'selection_loss':self.selection_loss, 'kappa':self.kappa,'rho_max':self.rho_max,'min_interval':self.minimum,'max_interval':self.maximum,'interval_grid':self.interval_grid,
-                'yellow':self.yellow,'all_red':self.red,'green_limits':self.green.default,'phase_green_limits':self.green.overrides,'constraint_policy':self.green.policy,'max_red_time':self.max_red_time,
+                'yellow':self.yellow,'all_red':self.red,'clearance_mode':self.clearance_mode,'clearance_scope':self.clearance_scope,'green_limits':self.green.default,'phase_green_limits':self.green.overrides,'constraint_policy':self.green.policy,'max_red_time':self.max_red_time,
                 'storage_correction':self.storage_correction,'storage_mode':self.storage_mode,'storage_estimator':self.storage_estimator,'storage_sample_penetration':self.storage_sample_penetration,'storage_factor':self.storage_factor,'jam_density':self.jam_density,'storage_turning':self.storage_turning,
                 'load_estimator':self.load_estimator,'sample_penetration':self.sample_penetration,'sample_only_load':self._sample_only_load and self.arrival_estimator is None and self.timescale=='variable','flow_window':self.flow_window,'turning_window':self.turning_window,
                 'service_weighting':self.service_weighting,'service_model':self.service_model,'discharge_feedback':self.discharge_feedback,'receiving_correction':self.receiving_correction,'feedback_recovery_intervals':self.feedback_recovery_intervals,'feedback_min_green':self.feedback_min_green,'feedback_min_waiting_cv':self.feedback_min_waiting_cv,'head_observation':self.head_observation,'head_distance':self.head_distance,'seed':self.seed,'step':self.step,
@@ -1108,11 +1157,27 @@ class MPController:
             self.sink.emit('signals',{'event':'release','state':domain.getRedYellowGreenState(tls),
                                       'served':tuple(s.phases[s.current].service)},time=now,tls=tls)
 
+    def _clearance(self, s, index=None):
+        return s.clearances[s.current if index is None else index] if s.clearances else self._fixed_clearance
+
     def _compile_transitions(self, s):
-        s.continuity = {(i, j): continuous_movements(a, b, s.movement_indices, all_red=self.red > 0)
+        local = self.clearance_scope == 'departing'
+        s.continuity = {(i, j): continuous_movements(a, b, s.movement_indices,
+                            all_red=self._clearance(s,i).all_red > 0, departing=local)
                         for i, a in enumerate(s.phases) for j, b in enumerate(s.phases)}
-        s.retained = {(i,j): self._served_during(s, transition_state(a.state,b.state,all_red=self.red>0))
-                      for i,a in enumerate(s.phases) for j,b in enumerate(s.phases)}
+        s.transition_states = {}
+        direct = set()
+        for i,a in enumerate(s.phases):
+            for j,b in enumerate(s.phases):
+                red = self._clearance(s,i).all_red > 0
+                states = (departing_states(a.state,b.state) if local else
+                          (transition_state(a.state,b.state,all_red=red), 'r'*len(a.state)))
+                s.transition_states[i,j] = states
+                if local and direct_transition(a.state,b.state):
+                    direct.add((i,j))
+        s.direct = frozenset(direct)
+        s.retained = {(i,j): self._served_during(s, states[0])
+                      for (i,j),states in s.transition_states.items()}
         # Only invariant background service (all target connections and rates
         # continuous across every possible change) is uncontrollable by choice.
         # Keep single-phase storage diagnostics rather than suppress them.
@@ -1252,7 +1317,7 @@ class MPController:
         build_states = any(
             now + 1e-08 >= s.due
             and (s.pending is None or (
-                now + 1e-08 >= s.stage_end and not (s.stage == 'yellow' and self.red > 0)
+                now + 1e-08 >= s.stage_end and not (s.stage == 'yellow' and self._clearance(s).all_red > 0)
             ))
             for tls,s in self.signals.items()
             if not self._window_enabled or (self._native_signals[tls].status == 'active' and
@@ -1279,10 +1344,13 @@ class MPController:
             if self._window_enabled and not self._advance_native_window(tls,s,now):
                 continue
             if s.pending is not None and now + 1e-08 >= s.stage_end:
-                if s.stage == 'yellow' and self.red > 0:
-                    self._apply(tls, s, 'r' * len(s.phases[s.current].state), now)
-                    s.stage, s.stage_end = ('red', now + self.red)
+                if s.stage == 'yellow' and self._clearance(s).all_red > 0:
+                    state = s.transition_states[s.current,s.pending][1]
+                    self._apply(tls, s, state, now, self._served_during(s,state))
+                    s.stage, s.stage_end = ('red', now + self._clearance(s).all_red)
                 else:
+                    if s.clearances:
+                        s.switch_history.complete(now, s.current)
                     s.current, s.pending = (s.pending, None)
                     s.stage = 'green'
                     s.green_since = now
@@ -1437,6 +1505,19 @@ class MPController:
                       if v.pressure_eligible and (self.types is None or v.type_id in self.types)}
         for tls, s in due:
             loss, sel_loss = self._losses(tls)
+            departure = self._clearance(s)
+            phase_loss = loss
+            vt_minimum = self.minimum
+            history_count = 0
+            if s.clearances:
+                phase_loss = s.phase_losses[s.current]
+                average, history_count = s.switch_history.average(now, self.flow_window, s.phase_losses)
+                loss = average if self.timescale == 'variable' else phase_loss
+                override = self.selection_loss.get(tls) if isinstance(self.selection_loss, Mapping) else self.selection_loss
+                sel_loss = phase_loss if override is None else override
+                if self.timescale == 'variable' and any(j!=s.current and (s.current,j) not in s.direct for j in range(len(s.phases))):
+                    vt_minimum = clearance_floor(self.minimum, departure,
+                        self.min_green_time if not self.green.active else self.step, self.interval_grid)
             if self.timescale == 'variable':
                 with self.profile.measure('arrival_estimation'):
                     restricted = bool(self._restricted.get(tls))
@@ -1459,7 +1540,7 @@ class MPController:
                     rho,
                     loss,
                     self.kappa,
-                    self.minimum,
+                    vt_minimum,
                     self.maximum,
                     self.step,
                     rho_max=self.rho_max,
@@ -1500,7 +1581,7 @@ class MPController:
                         # let select_phase apply the existing switching discount.
                         cont = s.continuity[s.current,i]
                         def green_time(m):
-                            return timing.interval if i==s.current or m in cont else max(0.,timing.interval-sel_loss)
+                            return timing.interval if i==s.current or (s.current,i) in s.direct or m in cont else max(0.,timing.interval-sel_loss)
                         rs,tr = corrected_rates(compiled[i],head_baseline[i],heads or {},self._feedback,self._receiving,green_time,
                             class_u=class_u,restricted=self._restricted.get(tls,()),use_feedback=self.discharge_feedback,use_receiving=self.receiving_correction)
                         scoring.append(rs); effective_trace.append(tr)
@@ -1534,7 +1615,7 @@ class MPController:
                           and red_times[m] >= self.max_red_time - 1e-8}
                 if not s.continuity:
                     self._compile_transitions(s)
-                continuous = tuple(s.continuity[s.current, i] for i in range(len(s.phases)))
+                continuous = tuple(frozenset(s.phases[i].service) if (s.current,i) in s.direct else s.continuity[s.current,i] for i in range(len(s.phases)))
                 select_options = dict(interval=timing.interval, loss=sel_loss, red_times=red_times,
                                       scoring_rates=scoring, urgent_movements=urgent, continuous=continuous)
                 allowed, green_reason = self.green.candidates(tls,s,now)
@@ -1576,15 +1657,15 @@ class MPController:
                 candidate_trace = {}
                 with self.profile.measure('storage_correction'):
                     for i, phase in enumerate(s.phases):
-                        switching = i != s.current
-                        shortest = (self.min_green_time if not self.green.active else self.step) + (self.yellow + self.red if switching else 0.0)
+                        switching = i != s.current and (s.current,i) not in s.direct
+                        shortest = (self.min_green_time if not self.green.active else self.step) + (departure.total if switching else 0.0)
                         # Candidate-specific physical interruption; selection_loss
                         # affects scoring only. In legacy aggregate models use
                         # the minimum loss (conservative for mixed inflows).
                         # If even part of a movement remains available, assume
                         # no storage-discharge loss rather than underpredict inflow.
                         retained = s.retained[s.current,i]
-                        losses = {m: loss if switching and m not in retained else 0.0
+                        losses = {m: phase_loss if switching and m not in retained else 0.0
                                   for m in phase.service if m not in s.background}
                         if self._connection_storage:
                             result = connection_storage_interval(self._lane_service.phases[tls][0][i],self._vt_receiving.spaces,
@@ -1652,8 +1733,10 @@ class MPController:
                 storage_diagnostics = diagnostics[chosen]
                 executed = storage.interval
             pre_green_interval = executed
-            executed = self.green.interval(tls,s,chosen,now,executed,self.yellow+self.red)
-            if executed <= 0 or (chosen!=s.current and executed < self.yellow+self.red+self.step-1e-8):
+            direct = (s.current,chosen) in s.direct
+            action_clearance = Clearance(0.,0.) if chosen==s.current or direct else departure
+            executed = self.green.interval(tls,s,chosen,now,executed,action_clearance.total)
+            if executed <= 0 or (chosen!=s.current and executed < action_clearance.total+self.step-1e-8):
                 raise RuntimeError(f'{tls}: green deadline conflicts with physical clearance')
             switched = chosen != s.current
             # Red priority is evaluated only at scheduled decisions. It does
@@ -1703,6 +1786,16 @@ class MPController:
                 'longest_red': max(red_times.values(), default=0.0),
                 'switching_loss': loss,
                 'selection_loss': sel_loss,
+                 **({'clearance_mode':'inherit', 'departing_phase_loss':phase_loss,
+                     'clearance_yellow':action_clearance.yellow,
+                     'clearance_all_red':action_clearance.all_red,
+                     'switch_history_count':history_count,
+                     'vt_clearance_minimum':vt_minimum if self.timescale=='variable' else None}
+                    if s.clearances else {}),
+                **({'clearance_scope':'departing','direct_transition':direct,
+                    'clearance_yellow':action_clearance.yellow,'clearance_all_red':action_clearance.all_red,
+                    'actual_switching_loss':phase_loss if switched and not direct else 0.}
+                   if self.clearance_scope == 'departing' else {}),
                 'storage_mode': self.storage_mode if self.storage_correction else 'disabled',
                 'storage_estimator': self.storage_estimator if isinstance(self.storage_estimator, str) else 'external',
                 'storage_turning': self.storage_turning if self._movement_storage is not None else '',
@@ -1733,10 +1826,16 @@ class MPController:
                 if self.sink.accepts('constraints',now,tls): self.sink.emit('constraints',{'green_elapsed':None if s.green_since is None else now-s.green_since,'green_reason':green_reason,'allowed':allowed,'red_times':red_times,'demand':demand,'urgent':urgent,'max_demand_red':max((red_times[m] for m in demand),default=0.),'executed_interval':executed,'before_green':pre_green_interval,'storage_fallback':storage_fallback},time=now,tls=tls)
 
             if switched:
-                old = s.phases[s.current].state
-                transition = transition_state(old, s.phases[chosen].state, all_red=self.red > 0)
-                self._apply(tls, s, transition, now, self._served_during(s, transition))
-                s.pending, s.stage, s.stage_end = (chosen, 'yellow', now + self.yellow)
+                if direct:
+                    if s.clearances:
+                        s.switch_history.complete(now, None)  # zero-loss phase change
+                    s.current, s.pending = chosen, None
+                    s.stage, s.stage_end, s.green_since = 'green', now, now
+                    self._apply(tls,s,s.phases[chosen].state,now,s.phases[chosen].service)
+                else:
+                    transition = s.transition_states[s.current,chosen][0]
+                    self._apply(tls, s, transition, now, self._served_during(s, transition))
+                    s.pending, s.stage, s.stage_end = (chosen, 'yellow', now + departure.yellow)
 
     def signal_status(self, tls=None):
         """Read immutable controller status for Python co-simulation.

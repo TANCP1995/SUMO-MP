@@ -14,7 +14,7 @@ libsumo Python interface. SciPy is required for VT-MP. Install the supplied
 wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.2-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.4-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -75,8 +75,10 @@ A decision need not switch the green phase. `--interval` is not a cycle length.
 | `--interval-grid <FLOAT>` | VT interval resolution (s), aligned with simulation step | 1 |
 | `--kappa <FLOAT>` | VT scaling factor, (1, 2] | 1.6 |
 | `--rho-max <FLOAT>` | Load cap used for VT calculation | 0.9 |
-| `--yellow <FLOAT>` | Yellow time (s) | 3 |
-| `--all-red <FLOAT>` | All-red time (s) | 1 |
+| `--clearance-mode <TYPE>` | Fixed durations or native departing-phase durations (`fixed`/`inherit`) | `fixed` |
+| `--clearance-scope <TYPE>` | Preserve overlapping green permissions (`departing`) or use legacy intersection-wide clearance (`intersection`) | `departing` |
+| `--yellow <FLOAT>` | Yellow time (s), fixed mode only | 3 |
+| `--all-red <FLOAT>` | All-red time (s), fixed mode only | 1 |
 | `--switching-loss <FLOAT>` | Equivalent service loss (s), not physical clearance | max(0, yellow + all-red - 0.5) |
 | `--min-green-time <FLOAT>` | Minimum continuous green (s) | 1 |
 | `--max-green-time <FLOAT>` | Maximum continuous green (s) | unset |
@@ -84,6 +86,95 @@ A decision need not switch the green phase. `--interval` is not a cycle length.
 The default maximum-green policy checks at normal decision times; use
 `--constraint-policy strict-green` for a decision at the deadline. The default
 clearance values are simulation settings, not site-specific safety certification.
+
+### Inherited clearance durations
+
+```sh
+sumo-mp scenario.sumocfg --clearance-mode inherit --pressure cv-mp
+sumo-mp scenario.sumocfg --clearance-mode inherit --timescale variable
+```
+
+Python: `MPController(clearance_mode="inherit")`. In JSON, set
+`"clearance_mode": "inherit"` in `controller`. The default `fixed` mode
+retains the configured yellow and red-clearance durations. The clearance
+scope is independent of the duration source.
+
+The controller reads the active native program at initialization, follows
+explicit `next` indices or the cyclic order, and maps each compiled green
+state to the nominal duration of its subsequent yellow and full-red stages.
+Consecutive stages of the same kind are summed. No separate full-red stage
+means zero all-red time. The durations belong to the **departing** green
+phase and apply regardless of the next phase selected by MP. Holding a phase
+has no clearance. New yellow indications are generated from the actual old
+and selected green states using the selected clearance scope; native yellow
+state strings are not replayed. Identical green states and branching paths
+must agree in their durations. Unsupported stages, missing yellow for a
+multi-phase program that requires clearance, off-step durations and ambiguous paths raise an error
+before control is applied; use `fixed` if inheritance is unsuitable.
+
+The default equivalent service loss for a departure is
+`max(0, yellow + all_red - 0.5)`. Explicit `switching_loss` overrides this
+loss, not physical durations; `selection_loss` independently overrides the
+scoring discount. VT-MP uses the mean loss of completed MP phase switches
+within `flow_window` (300 s by default), weighted by switch counts; with no
+records it uses the arithmetic mean across compiled phases. Native switches,
+phase holds and unfinished clearances do not enter this history. Completed
+direct transitions contribute zero loss. Scoring and
+storage use the current departing phase's loss, not the VT average. The VT
+planned interval lower bound is increased if needed to fit the departure
+clearance plus the existing green floor on the interval grid. Fixed intervals
+or VT maximum bounds that cannot accommodate a departure are rejected.
+
+Inspect `controller.diagnostics['inherited_clearances']` for compiled durations
+and losses. In inherited mode, decision logs also report physical yellow and
+all-red for the selected action, departure loss, switch-history count and the
+VT lower bound. `switching_loss` reports the VT timing loss in variable mode
+and the departure loss in fixed-timescale mode.
+
+Inheritance uses nominal durations, not actuated clearance dynamics or a
+transition-specific safety matrix. Native durations may only be suitable for
+the original successor; arbitrary MP transitions require independent safety
+validation. The original VT stability result does not automatically extend
+to this rolling-average approximation.
+
+### Clearance scope and overlapping phases
+
+The default `clearance_scope="departing"` retains service indications on
+signal indices that are green in both the current and target phase. During
+both yellow and red clearance, keep their original `G`/`g` priority; update
+priority only when the target phase begins. An unchanged `s` (stop-and-proceed)
+is retained. Only withdrawn `G`/`g` indications become yellow, then red; newly
+opened indications remain red until clearance ends. For example, with
+3 s yellow and 2 s red clearance, `GGr -> rGG` executes `yGr` for 3 s,
+`rGr` for 2 s, and then `rGG`. If no service permission is withdrawn,
+the approved target may be applied directly with zero clearance. Changed
+`s` indications follow conservative clearance handling.
+
+Use `--clearance-scope intersection` (Python/JSON: `clearance_scope` set to
+`"intersection"`) to restore the previous policy, including whole-intersection
+red clearance and interruption of `G`/`g` priority changes. With
+`clearance_mode="fixed"` this restores v1.0.3 signal behavior. Both scope
+options are available with fixed or inherited times.
+
+For scoring, continuously available target service is not discounted when
+its full nominal rate is supported by the old indications; a priority or
+lane-set change that increases the target rate retains a conservative
+movement-level discount. Storage estimates do not subtract a full service
+loss from a movement that retains any service. VT-MP in inherited mode
+counts actual direct transitions as zero loss; its initial mean is based
+on the nominal departure durations. Fixed-mode VT timing retains the
+configured equivalent switching loss. Decision records in departing mode
+include `direct_transition`, physical `clearance_yellow`,
+`clearance_all_red` (red-clearance duration), and `actual_switching_loss`.
+
+The local policy assumes the compiled green states are admissible and that
+common permissions can remain active during clearance. Inherit reads nominal
+durations from supported native programs; it does not reconstruct per-link
+intergreen matrices, native local-red stages with ambiguous green-state
+semantics, or NEMA ring/barrier logic. Use `intersection` where a genuine
+intersection-wide all-red is required. Validate arbitrary transitions and
+clearance requirements for the actual network; neither policy certifies
+real-world signal safety.
 
 ### Control during a specified time period
 

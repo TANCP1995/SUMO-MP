@@ -12,7 +12,7 @@ SUMO-MP 是面向 SUMO 微观仿真的 Max-Pressure 信号控制 Python 软件�
 VT-MP 使用 SciPy 的线性规划求解器。安装提供的 Wheel：
 
 ```sh
-python -m pip install "sumo_mp-1.0.2-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.4-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -67,14 +67,70 @@ sumo-mp scenario.sumocfg --binary "C:\Program Files (x86)\Eclipse\Sumo\bin\sumo.
 | `--interval-grid <FLOAT>` | VT 间隔精度（s），须与仿真步长对齐 | 1 |
 | `--kappa <FLOAT>` | VT 缩放系数，(1, 2] | 1.6 |
 | `--rho-max <FLOAT>` | 用于 VT 计算的负荷上限 | 0.9 |
-| `--yellow <FLOAT>` | 黄灯时间（s） | 3 |
-| `--all-red <FLOAT>` | 全红时间（s） | 1 |
+| `--clearance-mode <TYPE>` | 固定或继承离开相位的原始清空时间（`fixed`/`inherit`） | `fixed` |
+| `--clearance-scope <TYPE>` | 保留搭接绿灯（`departing`）或旧版全路口清空（`intersection`） | `departing` |
+| `--yellow <FLOAT>` | 固定模式黄灯时间（s） | 3 |
+| `--all-red <FLOAT>` | 固定模式全红时间（s） | 1 |
 | `--switching-loss <FLOAT>` | 等效服务损失时间（s），非物理清空时间 | max(0, 黄灯+全红−0.5) |
 | `--min-green-time <FLOAT>` | 最小连续绿灯时间（s） | 1 |
 | `--max-green-time <FLOAT>` | 最大连续绿灯时间（s） | 未设置 |
 
 默认最大绿灯约束在常规决策时检查；`--constraint-policy strict-green` 可在最大绿灯截止时触发决策。
 默认黄灯和全红时间是仿真参数，不代表真实路口安全认证。
+
+### 继承原始相位的清空时间
+
+```sh
+sumo-mp scenario.sumocfg --clearance-mode inherit --pressure cv-mp
+sumo-mp scenario.sumocfg --clearance-mode inherit --timescale variable
+```
+
+Python API 为 `MPController(clearance_mode="inherit")`，JSON 中在 `controller`
+内设置 `"clearance_mode": "inherit"`。默认 `fixed` 保留原有固定黄灯、红灯清空时长；清空范围独立配置。
+
+初始化时读取当前原始信号程序，沿显式 `next` 或默认循环顺序，从每个编译后的绿灯相位
+提取后续黄灯及全红阶段的标称时长。同类连续阶段累加；没有独立全红阶段时全红时间为零。
+清空时间由离开的绿灯相位决定，与 MP 选择的目标相位无关；保持相位不产生清空时间。
+信号状态仍由实际旧、目标绿灯状态按选定清空策略生成，不直接复制原始黄灯状态。
+重复绿灯状态和分支路径必须具有一致的时长。需要清空的多相位程序缺失黄灯、无法识别的阶段、
+与仿真步长不对齐的时长或存在歧义的路径，在执行控制之前报错，不自动回退。
+
+离开相位的等效服务损失默认为 `max(0, 黄灯+全红−0.5)`。
+`switching_loss` 可覆盖等效损失，但不改变物理清空时长；`selection_loss` 独立覆盖评分损失。
+VT-MP 使用 `flow_window`（默认300 s）内已完成的 MP 相位切换的次数加权平均损失，
+无记录时取编译后各相位损失的算术平均。原始控制期间的切换、保持相位及未完成的切换均不计入；已完成的直接切换按零损失计入。
+相位评分和存储修正使用当前离开相位的损失，而不是 VT 平均损失。
+必要时提高 VT 计划间隔下界至满足物理清空及原有绿灯下界的最小网格值。
+若固定决策间隔或 VT 最大间隔不足以容纳清空及绿灯，则初始化时报错。
+
+`controller.diagnostics['inherited_clearances']` 提供各相位的清空时间和等效损失。
+继承模式的决策日志额外记录选定动作的黄灯、全红、离开相位损失、窗口内切换次数及 VT 下界。
+`switching_loss` 在 VT 模式下表示用于时间尺度计算的平均损失，在固定时间尺度下表示离开相位损失。
+
+本功能继承标称时长，并非继承完整的感应式清空逻辑或相位对专属安全清空矩阵。
+原始时长可能仅适用于原计划后继相位，任意 MP 相位切换仍需独立安全验证。
+原 VT-MP 稳定性结论不自动适用于滚动平均损失的近似机制。
+
+### 搭接相位与清空范围
+
+默认 `clearance_scope="departing"`：对于切换前后均为绿灯的信号索引，黄灯及红灯清空期间
+均保留原来的 `G`/`g` 优先权，目标相位开始时才更新；不变的 `s`（停车后通行）也保留。
+只有退出的 `G`/`g` 先变黄灯再变红灯，新放行信号在清空结束前始终为红灯。例如黄灯3 s、
+红灯清空2 s时，`GGr -> rGG` 执行 `yGr` 3 s、`rGr` 2 s，再进入 `rGG`。
+如果没有任何原有通行权限被撤销，可直接进入合法目标相位，无清空；发生变化的 `s` 保守处理。
+
+使用 `--clearance-scope intersection`（Python/JSON: `clearance_scope="intersection"`）
+恢复原来的清空机制，包括全路口全红和 G/g 优先权变化时的中断。
+与 `clearance_mode="fixed"` 组合时恢复 v1.0.3 的信号执行行为。两种范围策略均可与固定或继承时长组合。
+
+评分时，仅在旧相位可维持目标相位完整服务能力时免除连续交通流的损失折扣；优先权变化或车道集合变化
+导致目标服务率提高时，保留保守的交通流级折扣。存储修正对仍有放行的交通流不扣减完整切换损失。
+继承模式的 VT-MP 将完成的直接切换按零损失纳入平均；固定模式仍采用配置的等效损失进行时间尺度计算。
+新策略决策日志记录 `direct_transition`、实际 `clearance_yellow`、`clearance_all_red`（红灯清空时长）和 `actual_switching_loss`。
+
+局部清空假设编译后的绿灯相位合法且共同通行权限可在清空期间保持。继承模式只提取支持的原始方案标称时长，
+不重建逐交通流安全清空矩阵、难以与绿灯相位区分的原始局部红灯清空阶段或 NEMA 双环屏障控制。
+明确需要全路口全红的路口使用 `intersection`。任意 MP 切换和安全清空要求仍需独立验证，不构成真实路口安全认证。
 
 ### 指定控制时段
 

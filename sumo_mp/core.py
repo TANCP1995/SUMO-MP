@@ -217,19 +217,19 @@ def transition_state(old: str, new: str, *, all_red=False) -> str:
                    for a, b in zip(old, new))
 
 
-def continuous_movements(old, new, indices, *, all_red=False):
+def continuous_movements(old, new, indices, *, all_red=False, departing=False):
     """Candidate movements whose entire target service stays available.
 
     With partial connection interruption, score conservatively with the full
     movement loss; no claim of uninterrupted service for a changing lane set.
     A missing index map cannot establish continuity.
     """
-    if all_red:
+    if all_red and not departing:
         return frozenset()
     return frozenset(m for m in new.service if m in old.service
                      and new.service[m] <= old.service[m] + 1e-10
                      and (active := {i for i in indices.get(m, ()) if new.state[i] in 'Ggs'})
-                     and all(old.state[i] == new.state[i] for i in active))
+                     and all(old.state[i] == new.state[i] or (departing and old.state[i] in 'Gg' and new.state[i] in 'Gg') for i in active))
 
 
 def select_phase(

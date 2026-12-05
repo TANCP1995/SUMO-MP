@@ -83,6 +83,10 @@ total wall time also includes simulator steps and other overhead. These
 measurements characterize the reported runs only; they are not a
 performance guarantee. See [closed-loop results](closed_loop.json).
 
+## Validation of v1.0.4
+
+The release passed 87 unit tests and two targeted closed-loop test suites on the 28-intersection Lianyungang network. The suites covered inherited clearance durations, departure-based clearance, overlapping green permissions, G/g priority transitions, rolling VT-MP switching losses and legacy compatibility. Randomized clearance settings included yellow durations of 2-4 s and red-clearance durations of 0-2 s. Each run used a 600 s horizon and a 1 s simulation step. All nine duration combinations were exercised. The final eight-run suite reported no signal-audit mismatches, and all 20 legacy regression comparisons passed. Original benchmark inputs remained unchanged, as verified by SHA256 checks. These tests establish functional correctness for the tested scenarios, not real-world signal safety certification.
+
 ## Scope
 
 Validation is for microscopic simulation with right-hand-traffic networks.

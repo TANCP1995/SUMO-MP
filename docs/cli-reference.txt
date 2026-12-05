@@ -17,8 +17,9 @@ usage: sumo-mp [-h] [--version] [--config CONFIG] [--backend {traci,libsumo}]
                [--interval-grid INTERVAL_GRID]
                [--switching-loss SWITCHING_LOSS]
                [--selection-loss SELECTION_LOSS] [--kappa KAPPA]
-               [--rho-max RHO_MAX] [--yellow YELLOW] [--all-red ALL_RED]
-               [--min-green-time MIN_GREEN_TIME]
+               [--rho-max RHO_MAX] [--clearance-mode {fixed,inherit}]
+               [--clearance-scope {departing,intersection}] [--yellow YELLOW]
+               [--all-red ALL_RED] [--min-green-time MIN_GREEN_TIME]
                [--max-green-time MAX_GREEN_TIME]
                [--phase-green-limits PHASE_GREEN_LIMITS]
                [--constraint-policy {decision,strict-green}]
@@ -169,10 +170,16 @@ Decision timing:
                         (default: 1.6)
   --rho-max RHO_MAX     Upper load bound used in the VT interval formula (raw
                         load is still reported). (default: 0.9)
+  --clearance-mode {fixed,inherit}
+                        Fixed clearance or nominal durations inherited from
+                        each native departing phase. (default: fixed)
+  --clearance-scope {departing,intersection}
+                        Preserve overlapping green permissions or use legacy
+                        intersection-wide clearance. (default: departing)
   --yellow YELLOW       Physical yellow clearance duration in seconds.
                         (default: 3)
-  --all-red ALL_RED     Physical all-red clearance duration in seconds.
-                        (default: 1)
+  --all-red ALL_RED     Physical red-clearance duration in seconds; whole-
+                        intersection red with intersection scope. (default: 1)
   --min-green-time MIN_GREEN_TIME
                         Minimum continuous phase green (seconds); default
                         preserves legacy initialization. (default: 1)

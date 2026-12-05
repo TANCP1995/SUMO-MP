@@ -1,7 +1,8 @@
-SUMO-MP 1.0.0
-Python 3.13.5, SciPy 1.17.0, Linux
-Command: python -m unittest discover -s tests -v
-
+test_disable_channelized (test_channelized_traffic_side.ChannelizedTrafficSideTests.test_disable_channelized) ... ok
+test_mirrored_with_uturn_at_split_and_merge (test_channelized_traffic_side.ChannelizedTrafficSideTests.test_mirrored_with_uturn_at_split_and_merge) ... ok
+test_mirrored_without_uturn (test_channelized_traffic_side.ChannelizedTrafficSideTests.test_mirrored_without_uturn) ... ok
+test_real_branches_and_hard_boundaries (test_channelized_traffic_side.ChannelizedTrafficSideTests.test_real_branches_and_hard_boundaries) ... ok
+test_reverse_direction_speed_change (test_channelized_traffic_side.ChannelizedTrafficSideTests.test_reverse_direction_speed_change) ... ok
 test_asynchronous_variable_release (test_control_window.ControlWindowTests.test_asynchronous_variable_release) ... ok
 test_diagnostics_and_config (test_control_window.ControlWindowTests.test_diagnostics_and_config) ... ok
 test_early_close_reports_incomplete_without_signal_writes (test_control_window.ControlWindowTests.test_early_close_reports_incomplete_without_signal_writes) ... ok
@@ -17,6 +18,38 @@ test_supported_native_types (test_control_window.ControlWindowTests.test_support
 test_validation (test_control_window.ControlWindowTests.test_validation) ... ok
 test_warmup_observation_keeps_arrivals_and_visit_age (test_control_window.ControlWindowTests.test_warmup_observation_keeps_arrivals_and_visit_age) ... ok
 test_window_too_short_no_takeover (test_control_window.ControlWindowTests.test_window_too_short_no_takeover) ... ok
+test_default_fixed_overlap (test_departing_clearance.ExecutionTests.test_default_fixed_overlap) ... tests\test_departing_clearance.py:85: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  a=fixture(OVERLAP);c=controller();c.initialize(a);a.tick(c,19)
+ok
+test_direct_short_frame (test_departing_clearance.ExecutionTests.test_direct_short_frame) ... tests\test_departing_clearance.py:122: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  c.initialize(a);a.tick(c,2)
+ok
+test_hold_never_clearance (test_departing_clearance.ExecutionTests.test_hold_never_clearance) ... tests\test_departing_clearance.py:155: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  c.initialize(a);a.tick(c,30)
+ok
+test_inherited_overlap_and_red_clock (test_departing_clearance.ExecutionTests.test_inherited_overlap_and_red_clock) ... tests\test_departing_clearance.py:94: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  a=fixture(OVERLAP);c=controller(clearance_mode='inherit');c.initialize(a)
+ok
+test_legacy_intersection_modes (test_departing_clearance.ExecutionTests.test_legacy_intersection_modes) ... tests\test_departing_clearance.py:106: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  a=fixture(OVERLAP);c=controller(clearance_scope='intersection',clearance_mode=mode);c.initialize(a);a.tick(c,end)
+ok
+test_priority_only_direct_fixed (test_departing_clearance.ExecutionTests.test_priority_only_direct_fixed) ... tests\test_departing_clearance.py:115: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  a=fixture([('Gg',10),('gG',10)]);c=controller();c.initialize(a);a.tick(c,15)
+ok
+test_priority_only_direct_inherited_vt (test_departing_clearance.ExecutionTests.test_priority_only_direct_inherited_vt) ... tests\test_departing_clearance.py:131: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  c.initialize(a);a.tick(c,10)
+ok
+test_storage_uses_full_retained_discharge (test_departing_clearance.ExecutionTests.test_storage_uses_full_retained_discharge) ... tests\test_departing_clearance.py:140: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  c.initialize(a);s=c.signals['T']
+ok
+test_zero_red_retains_priority (test_departing_clearance.ExecutionTests.test_zero_red_retains_priority) ... tests\test_departing_clearance.py:111: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+  a=fixture(OVERLAP);c=controller(all_red_time=0);c.initialize(a);a.tick(c,3)
+ok
+test_all_indications (test_departing_clearance.TransitionTests.test_all_indications) ... ok
+test_history_includes_zero_loss_direct (test_departing_clearance.TransitionTests.test_history_includes_zero_loss_direct) ... ok
+test_inherit_direct_native_program (test_departing_clearance.TransitionTests.test_inherit_direct_native_program) ... ok
+test_json_and_default (test_departing_clearance.TransitionTests.test_json_and_default) ... ok
+test_permissions_continuity_and_rate_change (test_departing_clearance.TransitionTests.test_permissions_continuity_and_rate_change) ... ok
 test_effective_full_controller (test_effective_service.TestController.test_effective_full_controller) ... ok
 test_nominal_full_controller (test_effective_service.TestController.test_nominal_full_controller) ... ok
 test_subset_controller_no_hidden_reads (test_effective_service.TestController.test_subset_controller_no_hidden_reads) ... ok
@@ -31,6 +64,34 @@ test_partial_two_intervals (test_effective_service.TestService.test_partial_two_
 test_shared_receiver (test_effective_service.TestService.test_shared_receiver) ... ok
 test_tail_and_no_sample (test_effective_service.TestService.test_tail_and_no_sample) ... ok
 test_vt_storage_shared_and_stock (test_effective_service.TestService.test_vt_storage_shared_and_stock) ... ok
+test_equal_durations_fixed_compatible (test_inherited_clearance.ExecutionTests.test_equal_durations_fixed_compatible) ... ok
+test_exact_departure_durations (test_inherited_clearance.ExecutionTests.test_exact_departure_durations) ... ok
+test_no_switch_no_history_and_no_clearance (test_inherited_clearance.ExecutionTests.test_no_switch_no_history_and_no_clearance) ... ok
+test_override_does_not_change_physical_clearance (test_inherited_clearance.ExecutionTests.test_override_does_not_change_physical_clearance) ... ok
+test_per_tls_independence (test_inherited_clearance.ExecutionTests.test_per_tls_independence) ... ok
+test_reject_infeasible_bounds_before_signal_write (test_inherited_clearance.ExecutionTests.test_reject_infeasible_bounds_before_signal_write) ... ok
+test_soft_window_excludes_native_switches (test_inherited_clearance.ExecutionTests.test_soft_window_excludes_native_switches) ... ok
+test_strict_green_respects_departure_clearance (test_inherited_clearance.ExecutionTests.test_strict_green_respects_departure_clearance) ... ok
+test_vt_actual_average_and_physical_floor (test_inherited_clearance.ExecutionTests.test_vt_actual_average_and_physical_floor) ... ok
+test_vt_storage_uses_departure_loss_not_average (test_inherited_clearance.ExecutionTests.test_vt_storage_uses_departure_loss_not_average) ... ok
+test_asymmetric_and_uppercase (test_inherited_clearance.ExtractionTests.test_asymmetric_and_uppercase) ... ok
+test_duplicate_departure (test_inherited_clearance.ExtractionTests.test_duplicate_departure) ... ok
+test_history_weighted_by_actual_switches_and_expiry (test_inherited_clearance.ExtractionTests.test_history_weighted_by_actual_switches_and_expiry) ... ok
+test_invalid_sequences (test_inherited_clearance.ExtractionTests.test_invalid_sequences) ... ok
+test_json_and_parameter (test_inherited_clearance.ExtractionTests.test_json_and_parameter) ... ok
+test_multistage_and_common_green (test_inherited_clearance.ExtractionTests.test_multistage_and_common_green) ... ok
+test_next_paths (test_inherited_clearance.ExtractionTests.test_next_paths) ... ok
+test_builtin_no_extensions_default_and_oversize_equal (test_observation_regions.ControllerRegionTests.test_builtin_no_extensions_default_and_oversize_equal) ... ok
+test_controller_clips_only_pressure (test_observation_regions.ControllerRegionTests.test_controller_clips_only_pressure) ... ok
+test_controller_default_and_oversize_equal (test_observation_regions.ControllerRegionTests.test_controller_default_and_oversize_equal) ... ok
+test_vt_load_unchanged (test_observation_regions.ControllerRegionTests.test_vt_load_unchanged) ... ok
+test_connector_entry_and_reentry (test_observation_regions.RegionTests.test_connector_entry_and_reentry) ... ok
+test_independent_sides_and_weights (test_observation_regions.RegionTests.test_independent_sides_and_weights) ... ok
+test_late_entry_and_region_exit (test_observation_regions.RegionTests.test_late_entry_and_region_exit) ... ok
+test_observer_tracks_entry_at_nondecision_step (test_observation_regions.RegionTests.test_observer_tracks_entry_at_nondecision_step) ... ok
+test_overlap_boundary_and_full_passthrough (test_observation_regions.RegionTests.test_overlap_boundary_and_full_passthrough) ... ok
+test_parameters_and_json (test_observation_regions.RegionTests.test_parameters_and_json) ... ok
+test_piecewise_geometry_and_calibration (test_observation_regions.RegionTests.test_piecewise_geometry_and_calibration) ... ok
 test_exact_key_and_eviction (test_performance.LoadCacheTests.test_exact_key_and_eviction) ... ok
 test_fresh_results_and_fallback (test_performance.ReaderTests.test_fresh_results_and_fallback) ... ok
 test_subset_type_snapshot (test_performance.ReaderTests.test_subset_type_snapshot) ... ok
@@ -44,6 +105,6 @@ test_stop_at_signal (test_short_links.ShortLinkTests.test_stop_at_signal) ... ok
 test_warning_not_network_edit (test_short_links.ShortLinkTests.test_warning_not_network_edit) ... ok
 
 ----------------------------------------------------------------------
-Ran 40 tests in 0.322s
+Ran 87 tests in 1.405s
 
 OK

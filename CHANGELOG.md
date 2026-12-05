@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.4]
+
+- Add optional inheritance of phase-specific yellow and red clearance durations from native SUMO signal programs.
+- Introduce departure-based clearance as the default transition policy, preserving compatible overlapping green indications during clearance.
+- Support continuous G/g priority transitions without artificial yellow or red interruptions.
+- Retain the previous intersection-wide clearance policy as an explicit configuration option.
+- Estimate VT-MP equivalent switching loss from a rolling history of completed phase switches when using inherited clearance durations.
+- Adapt phase scoring, storage correction and interval feasibility to the actual clearance requirements.
+- Validate signal execution, heterogeneous clearance durations, overlapping phases and legacy compatibility in closed-loop SUMO experiments.
+
 ## [1.0.3]
 
 - Add configurable effective observation lengths for upstream and downstream pressure states.

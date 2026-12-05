@@ -129,8 +129,10 @@ def main():
         default=0.9,
         help='Upper load bound used in the VT interval formula (raw load is still reported).',
     )
+    group.add_argument('--clearance-mode', choices=['fixed','inherit'], default='fixed', help='Fixed clearance or nominal durations inherited from each native departing phase.')
+    group.add_argument('--clearance-scope', choices=['departing','intersection'], default='departing', help='Preserve overlapping green permissions or use legacy intersection-wide clearance.')
     group.add_argument('--yellow', type=float, default=3, help='Physical yellow clearance duration in seconds.')
-    group.add_argument('--all-red', type=float, default=1, help='Physical all-red clearance duration in seconds.')
+    group.add_argument('--all-red', type=float, default=1, help='Physical red-clearance duration in seconds; whole-intersection red with intersection scope.')
     group.add_argument('--min-green-time', type=float, default=1, help='Minimum continuous phase green (seconds); default preserves legacy initialization.')
     group.add_argument('--max-green-time', type=float, help='Maximum continuous phase green (seconds); omitted disables.')
     group.add_argument('--phase-green-limits', type=json.loads, help='JSON map TLS -> phase index -> {min,max}; indices are compiled candidate indices.')
@@ -327,6 +329,8 @@ def main():
         kappa=args.kappa,
         yellow_time=args.yellow,
         all_red_time=args.all_red,
+        clearance_mode=args.clearance_mode,
+        clearance_scope=args.clearance_scope,
         vehicle_types=args.vehicle_type,
         observation=args.observation,
         flow_window=args.flow_window,
