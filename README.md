@@ -60,7 +60,7 @@ If you use SUMO-MP in your research, please cite the software version and the re
 
 ### Software Citation
 
-Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.4). Software. See the Zenodo archive below for version-specific citations.
+Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.4). Zenodo. [DOI: 10.5281/zenodo.24879233](https://doi.org/10.5281/zenodo.24879233).
 
 Concept DOI (all versions): [10.5281/zenodo.24838006](https://doi.org/10.5281/zenodo.24838006).
 
