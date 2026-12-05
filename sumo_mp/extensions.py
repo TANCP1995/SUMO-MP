@@ -27,6 +27,12 @@ class ObservationContext:
     sample_arrivals: Mapping
     sample_class_arrivals: Mapping
     sample_turns: Mapping
+    # Optional pressure-only views; None means no actual truncation. Full
+    # vehicles/link_lengths above are unchanged for storage and arrival providers.
+    upstream_vehicles: tuple[VehicleState, ...] | None = None
+    downstream_vehicles: tuple[VehicleState, ...] | None = None
+    upstream_link_lengths: Mapping | None = None
+    downstream_link_lengths: Mapping | None = None
 
 
 @dataclass(frozen=True)

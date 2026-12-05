@@ -110,6 +110,40 @@ sumo-mp scenario.sumocfg --vehicle-weighting passengers --vehicle-weight-scope u
 人数权重优先使用正的车载人数，否则使用车辆类型/类别的备用权重（默认小汽车 1、公交 15、有轨电车 30）。
 权重作用于压力，不改变物理服务率及储车空间。默认考虑公交计划停站。
 
+### 有效压力观测长度
+
+默认使用原有完整逻辑路段。可通过以下选项限制压力计算的观测距离（米）：
+
+| 选项 | 说明 | 默认值 |
+|---|---|---|
+| `--observation-length <FLOAT>` | 上下游统一最大观测长度 | 未设置（完整路段） |
+| `--upstream-observation-length <FLOAT>` | 从逻辑路段末端向上游截取，优先于统一设置 | 未设置 |
+| `--downstream-observation-length <FLOAT>` | 从逻辑路段起点向下游截取，优先于统一设置 | 未设置 |
+
+```sh
+sumo-mp scenario.sumocfg --pressure cv-mp --observation-length 200
+sumo-mp scenario.sumocfg --pressure pw --upstream-observation-length 200 --downstream-observation-length 100
+```
+
+Python 和 JSON 控制器使用 `observation_length`、`upstream_observation_length`、
+`downstream_observation_length`。参数为有限正数或 `None`（JSON 为 `null`）。
+仅适用于自动或预编译的 logical topology，不适用于显式 `edge` 模式。
+有效距离不超过原逻辑路段长度，不修改路网、路段 ID 或转向关系。同一逻辑路段的上下游
+观测视图相互独立，可以重叠。距离沿参考 edge 累积，遵循现有内部连接与侧向出入口处理规则，
+而非欧氏距离。
+
+Q/Halt-Q 仅统计视图内车辆；长度加权采用实际有效长度。PW-MP 按虚拟边界重新归一化位置。
+CV-MP 从车辆首次被观测进入相应视图的仿真步开始计时，自由流旅行时间按截取的各 edge
+分段计算；首次观测已在范围内时从该步开始计时。若显式标定完整路段自由流时间，按名义
+分段自由流时间比例分配标定值。到达率、转向比例、VT-MP 负荷、物理储车空间、服务率及公交
+停站资格仍使用原有完整路段定义。有限空间观测压力不一定继承完整状态的稳定性保证。
+
+实际截取启用时，自定义聚合估计器可读取 `ObservationContext` 的 `upstream_vehicles`、
+`downstream_vehicles`、`upstream_link_lengths`、`downstream_link_lengths`；否则这些字段为 `None`。
+原有 `vehicles` 和 `link_lengths` 仍为完整路段输入。自定义聚合估计器替换对应侧的计算，
+应自行选择需要的观测视图；逐车压力及优先权重函数接收对应侧转换后的状态。
+可通过 `controller.diagnostics['observation_regions']` 检查实际截取范围和名义自由流时间。
+
 ### 路网与服务率选项
 
 | 选项 | 说明 | 默认值 |

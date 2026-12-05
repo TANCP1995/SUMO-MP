@@ -6,6 +6,9 @@ usage: sumo-mp [-h] [--version] [--config CONFIG] [--backend {traci,libsumo}]
                [--reader {auto,direct,subscription}]
                [--pressure {q,q-halt,pw,cv-mp}]
                [--length-weighted | --no-length-weighted]
+               [--observation-length OBSERVATION_LENGTH]
+               [--upstream-observation-length UPSTREAM_OBSERVATION_LENGTH]
+               [--downstream-observation-length DOWNSTREAM_OBSERVATION_LENGTH]
                [--stop-speed STOP_SPEED] [--observation {all,subset}]
                [--vehicle-type VEHICLE_TYPE] [--turning-window TURNING_WINDOW]
                [--right-turn-mode {movement_separate,approach_aggregate}]
@@ -108,9 +111,21 @@ Pressure and observation:
                         (elapsed/free-flow time). Legacy cv and q-density are
                         accepted. (default: cv-mp)
   --length-weighted, --no-length-weighted
-                        Divide Q/Halt-Q per-vehicle weights by full logical-
-                        link length (metres). Only for q or q-halt. (default:
+                        Divide Q/Halt-Q per-vehicle weights by effective
+                        observation length (full logical link by default,
+                        metres). Only for q or q-halt. (default: None)
+  --observation-length OBSERVATION_LENGTH
+                        Maximum upstream/downstream pressure observation
+                        length (m); default full logical links. (default:
                         None)
+  --upstream-observation-length UPSTREAM_OBSERVATION_LENGTH
+                        Maximum upstream pressure observation length from the
+                        logical-link end (m); overrides common length.
+                        (default: None)
+  --downstream-observation-length DOWNSTREAM_OBSERVATION_LENGTH
+                        Maximum downstream pressure observation length from
+                        the logical-link start (m); overrides common length.
+                        (default: None)
   --stop-speed STOP_SPEED
                         Halt-Q speed threshold in m/s. (default: 0.1)
   --observation {all,subset}

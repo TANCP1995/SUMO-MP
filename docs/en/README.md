@@ -125,6 +125,50 @@ onboard person counts, otherwise type/class fallback weights (passenger 1,
 bus 15, tram 30 by default). These weights affect pressure, not physical rates
 or storage. Scheduled transit stops are accounted for by default.
 
+### Effective pressure observation length
+
+By default, the original full logical links are used. Optionally limit the
+pressure observation distance in metres with any of the following options:
+
+| Option | Description | Default |
+|---|---|---|
+| `--observation-length <FLOAT>` | Common upper limit on both sides | unset (full link) |
+| `--upstream-observation-length <FLOAT>` | Distance from the logical-link end; overrides the common limit | unset |
+| `--downstream-observation-length <FLOAT>` | Distance from the logical-link start; overrides the common limit | unset |
+
+```sh
+sumo-mp scenario.sumocfg --pressure cv-mp --observation-length 200
+sumo-mp scenario.sumocfg --pressure pw --upstream-observation-length 200 --downstream-observation-length 100
+```
+
+The corresponding Python/JSON controller keys are `observation_length`,
+`upstream_observation_length`, and `downstream_observation_length`. Use positive
+finite distances or `None` (JSON `null`). Requires automatic or compiled logical
+topology, not explicit `edge` mode. Distances are capped by the original link
+length; the network and movement IDs are never modified. The same link has
+independent upstream (suffix) and downstream (prefix) views, which may overlap.
+Distances follow the logical reference-edge coordinates, including the existing
+convention for internal connectors and side ports, not Euclidean distance.
+
+Q/Halt-Q count vehicles within each view; length-weighted Q/Halt-Q divide by its
+actual length. PW-MP uses positions relative to its virtual boundaries. CV-MP
+uses elapsed time since the first observed entry into that view (at simulation
+step resolution) and piecewise free-flow time from the included edge segments.
+Vehicles first seen inside a region start their visit at that observation.
+Whole-link free-flow calibration overrides are allocated in proportion to
+nominal segment free-flow time. Arrival/turning estimates, VT-MP load, physical
+storage, signal service and transit eligibility retain the full-link semantics.
+Finite observation pressure may not inherit full-state stability guarantees.
+
+Aggregate extension providers can read the optional `upstream_vehicles`,
+`downstream_vehicles`, `upstream_link_lengths`, and `downstream_link_lengths`
+fields of `ObservationContext` when actual truncation is active; otherwise these
+are `None`. The original `vehicles` and `link_lengths` remain full-link inputs.
+Custom aggregate estimators replace their side and are responsible for honoring
+the desired view. Per-vehicle pressure/priority weight hooks receive the
+corresponding projected state. Inspect `controller.diagnostics['observation_regions']`
+for the actual shortened ranges and nominal free-flow times.
+
 ### Network and service options
 
 | Option | Description | Default |

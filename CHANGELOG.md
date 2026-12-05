@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.3]
+
+- Add configurable effective observation lengths for upstream and downstream pressure states.
+- Support independent observation regions for Q-MP, PW-MP, CV-MP and VT-MP.
+- Track vehicle entry times into virtual observation regions and compute segment-specific free-flow travel times.
+- Preserve full-link topology, physical storage, service models and load estimation.
+- Preserve original control behavior when observation lengths are unspecified or exceed logical-link lengths.
+- Add unit tests and validate against three SUMO networks.
+
 ## [1.0.2]
 
 - Prepare the first public release under the Eclipse Public License 2.0 (EPL-2.0).

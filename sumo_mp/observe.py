@@ -1,7 +1,7 @@
 """Logical-link observations, with physical membership and route-aware movements."""
 
 from collections import Counter, deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from types import SimpleNamespace
 
@@ -24,6 +24,7 @@ class Visit:
     event: list
     class_event: list | None = None
     lane: str | None = None
+    upstream_entered: float | None = None
 
 
 class EventWindow:
@@ -109,6 +110,7 @@ class Observer:
         self.free_flow_times = free_flow_times or {}
         self.edge_ff = {}
         self.network = network
+        self.regions = None  # optional pressure-only endpoint views
         if network is not None:
             self._route_movement = lru_cache(maxsize=16384)(network.route_movement)
             self._route_onward = lru_cache(maxsize=16384)(network.route_onward_movement)
@@ -217,12 +219,18 @@ class Observer:
                 ):
                     # No duplicate entry and no disappearance on within-link connectors.
                     current[vid] = old
-                    if not build_states:
+                    region = self.regions.upstream.get(old.movement[0]) if self.regions else None
+                    if not build_states and region is None:
                         continue
                     pos = (
                         (self.network.links[old.movement[0]].offsets[pair[0]] + self.network.edges[pair[0]].length)
                         / self.network.links[old.movement[0]].length
                     )
+                    if region is not None:
+                        entered = (old.upstream_entered if old.upstream_entered is not None else now) if region.contains(pos) else None
+                        current[vid] = replace(old, progress=pos, upstream_entered=entered)
+                    if not build_states:
+                        continue
                     ready = True
                     if (
                         self.transit_gate.enabled
@@ -290,7 +298,9 @@ class Observer:
                               (self.storage_types is None or typ in self.storage_types))
             lane_position = None
             lane = None
-            if build_states and (need_position or platform_match or storage_sample):
+            region = self.regions.upstream.get(movement[0]) if self.regions else None
+            downstream_region = self.regions.downstream.get(movement[0]) if self.regions else None
+            if region is not None or (build_states and (need_position or platform_match or storage_sample or downstream_region is not None)):
                 lane = api.vehicle.getLaneID(vid)
                 if lane not in self.lengths:
                     self.lengths[lane] = api.lane.getLength(lane)
@@ -343,7 +353,10 @@ class Observer:
                     if self.load_types is not None and typ in self.load_types:
                         self._class_cv_arrivals.append(class_event)
             storage_lane = api.vehicle.getLaneID(vid) if movement[0] in self.storage_lanes else None
-            current[vid] = Visit(movement, entered, typ, edge, idx, progress, ff, event, class_event, storage_lane)
+            upstream_entered = None
+            if region is not None and region.contains(progress):
+                upstream_entered = (old.upstream_entered if continuing and old.upstream_entered is not None else now)
+            current[vid] = Visit(movement, entered, typ, edge, idx, progress, ff, event, class_event, storage_lane, upstream_entered)
             if build_states:
                 states.append(VehicleState(
                     movement,

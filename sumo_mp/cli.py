@@ -66,7 +66,10 @@ def main():
         ),
     )
     group.add_argument('--length-weighted', action=argparse.BooleanOptionalAction, default=None,
-                       help='Divide Q/Halt-Q per-vehicle weights by full logical-link length (metres). Only for q or q-halt.')
+                       help='Divide Q/Halt-Q per-vehicle weights by effective observation length (full logical link by default, metres). Only for q or q-halt.')
+    group.add_argument('--observation-length', type=float, help='Maximum upstream/downstream pressure observation length (m); default full logical links.')
+    group.add_argument('--upstream-observation-length', type=float, help='Maximum upstream pressure observation length from the logical-link end (m); overrides common length.')
+    group.add_argument('--downstream-observation-length', type=float, help='Maximum downstream pressure observation length from the logical-link start (m); overrides common length.')
     group.add_argument('--stop-speed', type=float, default=0.1, help='Halt-Q speed threshold in m/s.')
     group.add_argument(
         '--observation',
@@ -312,6 +315,9 @@ def main():
         args.sumocfg,
         pressure=pressure,
         length_weighted=length_weighted,
+        observation_length=args.observation_length,
+        upstream_observation_length=args.upstream_observation_length,
+        downstream_observation_length=args.downstream_observation_length,
         stop_speed=args.stop_speed,
         timescale=args.timescale,
         decision_interval=args.interval,

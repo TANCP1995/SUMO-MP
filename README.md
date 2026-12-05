@@ -11,6 +11,7 @@ SUMO-MP is a separate Python package; it does not modify SUMO itself.
 
 - Q-MP, PW-MP and CV-MP with fixed or variable decision intervals (VT-MP).
 - Automatic construction of logical links and movements from SUMO networks.
+- Configurable and independent upstream/downstream pressure observation lengths.
 - Full or partial vehicle observation, vehicle weighting and configurable service rates.
 - Selected traffic lights and optional control windows with soft handovers.
 - TraCI and libsumo interfaces, decision logs and topology diagnostics.
@@ -20,7 +21,7 @@ SUMO-MP is a separate Python package; it does not modify SUMO itself.
 Use Python 3.10 or later and install SUMO separately. Install the supplied wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.2-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.3-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 

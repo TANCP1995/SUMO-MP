@@ -10,7 +10,7 @@ from .extensions import ObservationContext, MovementEstimate, PressureContext, S
 from .green import GreenLimits
 from .diagnostics import DiagnosticOptions
 from .config import load_experiment_config
-__version__ = '1.0.2'
+__version__ = '1.0.3'
 __author__ = 'Chaopeng Tan'
 __all__ = [
     'METHODS',

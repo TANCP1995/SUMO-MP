@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .core import Phase, movement_states, normalize_pressure, VEHICLE_WEIGHT_SCOPES, state_pair, select_phase, downstream_state, transition_state, continuous_movements
 from .observe import Observer
+from .observation_region import ObservationRegions, observation_lengths
 from .performance import Profile, VARIABLES
 from .network import LogicalNetwork, LogicalNetworkBuilder, net_from_config, normalize_classes
 from .timing import (
@@ -105,6 +106,9 @@ class MPController:
         channelized=True,
         min_logical_link_length=25.0,
         short_signal_lane_warning_length=5.0,
+        observation_length=None,
+        upstream_observation_length=None,
+        downstream_observation_length=None,
         topology_report=None,
         right_turn_mode='movement_separate',
         capacity_factors=None,
@@ -280,6 +284,11 @@ class MPController:
             raise ValueError('Invalid right_turn_mode')
         self.topology, self.net_file, self.vehicle_classes = (topology, net_file, vehicle_classes)
         self.channelized, self.topology_report, self.right_turn_mode = (channelized, topology_report, right_turn_mode)
+        self.upstream_observation_length, self.downstream_observation_length = observation_lengths(
+            observation_length, upstream_observation_length, downstream_observation_length)
+        if topology == 'edge' and any(x is not None for x in (self.upstream_observation_length, self.downstream_observation_length)):
+            raise ValueError('Observation lengths require logical topology (auto or compiled LogicalNetwork)')
+        self.regions = None
         self.min_logical_link_length = min_logical_link_length
         self.short_signal_lane_warning_length = short_signal_lane_warning_length
         self.network = None
@@ -832,6 +841,13 @@ class MPController:
                 transit_stop_classes=self.transit_stop_classes,
                 profile=self.profile
             )
+            if self.upstream_observation_length is not None or self.downstream_observation_length is not None:
+                self.regions = ObservationRegions(
+                    self.network, self.upstream_observation_length,
+                    self.downstream_observation_length, links=observed)
+                self.diagnostics['observation_regions'] = self.regions.report()
+                if self.regions.active:
+                    self.observer.regions = self.regions
             if self.right_turn_mode == 'approach_aggregate':
                 # Optional approach aggregation changes pressure only, not physical arrival rates.
                 directions = defaultdict(set)
@@ -888,7 +904,7 @@ class MPController:
         self.observer.strict_sample = self.observation == 'subset'
         self.observer.include_lane = self._extensions or self.sink.enabled('vehicles')
         self._need_speed = full or self.pressure == 'q-halt'
-        self._need_position = full or self.pressure == 'pw'
+        self._need_position = full or self.pressure == 'pw' or bool(self.regions and self.regions.active)
         fields = set(VARIABLES)
         if not self._need_speed:
             fields.discard('getSpeed')
@@ -1284,6 +1300,11 @@ class MPController:
             self._vt_receiving.snapshot(vehicles,self.sample_types if self.storage_estimator=='subset' else None)
         waiting_feedback = self._feedback.waiting(vehicles,self.stop_speed,self.observer.reader) if self._feedback is not None else None
         storage_stock = Counter(v.movement for v in vehicles) if self._connection_storage and self.storage_estimator=='all' else None
+        # Only pressure states use virtual regions. All physical occupancy,
+        # arrival/turn events, lane-head service and feedback use full states.
+        clipped = bool(self.regions and self.regions.active)
+        u_vehicles = self.regions.project(vehicles, self.observer.previous, now, 'upstream') if clipped else vehicles
+        d_vehicles = self.regions.project(vehicles, self.observer.previous, now, 'downstream') if clipped else vehicles
         # Context construction is opt-in. The reader has already filtered vehicle types;
         # filter again at the public boundary to protect against custom observers.
         ctx = None
@@ -1294,7 +1315,11 @@ class MPController:
                 readonly({a:link.length for a,link in self.network.links.items()} if self.network is not None else self.observer.link_lengths),
                 readonly(self.observer.offered(now,self.step,cv=self.observation=='subset')),
                 readonly(self.observer.offered_by_class(now,self.step,cv=self.observation=='subset')),
-                readonly(self.observer.turns(known,{v.movement for v in sample})))
+                readonly(self.observer.turns(known,{v.movement for v in sample})),
+                tuple(v for v in u_vehicles if self.types is None or v.type_id in self.types) if clipped else None,
+                tuple(v for v in d_vehicles if self.types is None or v.type_id in self.types) if clipped else None,
+                readonly(self.regions.lengths(self.network, 'upstream')) if clipped else None,
+                readonly(self.regions.lengths(self.network, 'downstream')) if clipped else None)
         if self.sink.accepts('vehicles',now):
             selected = self.sink.options.tls_ids
             links = None if selected is None else {a for tls in selected if tls in self.signals for m in self.signals[tls].movements for a in m if a is not None}
@@ -1307,7 +1332,7 @@ class MPController:
                     resolve_target=self.service_model=='effective')
         class_u = {} if any((self._restricted.get(tls) for tls, s in due)) else None
         with self.profile.measure('state_aggregation'):
-            if self.upstream_estimator is None and self.downstream_estimator is None:
+            if not clipped and self.upstream_estimator is None and self.downstream_estimator is None:
                 u, d = state_pair(
                     vehicles, self.pressure, self.types, self.stop_speed,
                     length_weighted=self.length_weighted,
@@ -1319,21 +1344,25 @@ class MPController:
                 # An aggregate provider replaces its side entirely. Do not
                 # execute the corresponding built-in/custom per-vehicle weights.
                 u = {} if self.upstream_estimator is not None else movement_states(
-                    vehicles,self.pressure,self.types,self.stop_speed,length_weighted=self.length_weighted,
+                    u_vehicles,self.pressure,self.types,self.stop_speed,length_weighted=self.length_weighted,
                     weight=self.upstream_weight,vehicle_weight=self.vehicle_weight,class_states=class_u)
                 d = {} if self.downstream_estimator is not None else movement_states(
-                    vehicles,self.pressure,self.types,self.stop_speed,side='downstream',length_weighted=self.length_weighted,
+                    d_vehicles,self.pressure,self.types,self.stop_speed,side='downstream',length_weighted=self.length_weighted,
                     weight=self.downstream_weight,vehicle_weight=self.vehicle_weight if self.vehicle_weight_scope=='both' else None)
         if self.upstream_estimator is not None:
             u, replacement_classes = validate_movement_estimate(self.upstream_estimator(ctx),name='upstream_estimator',allowed=ctx.movements,require_classes=class_u is not None)
             if class_u is not None: class_u = replacement_classes
         if self.downstream_estimator is not None:
             d, _ = validate_movement_estimate(self.downstream_estimator(ctx),name='downstream_estimator',allowed=ctx.movements)
+        turn_states = set(u) | set(d)
+        if clipped:
+            turn_states.update(v.movement for v in vehicles if v.pressure_eligible and v.movement[1] is not None
+                               and (self.types is None or v.type_id in self.types))
         with self.profile.measure('turn_estimation'):
             turns = (validate_values(self.turning_estimator(ctx),name='turning_estimator',allowed=ctx.movements)
                      if self.turning_estimator is not None else self.turn_ratios if self.turn_ratios is not None else self.observer.turns(
                 self.known,
-                set(u) | set(d)
+                turn_states
             ))
         physical_turns = turns
         if self.pressure_alias:
