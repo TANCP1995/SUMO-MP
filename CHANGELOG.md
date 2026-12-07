@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.5]
+
+- Add optional link and movement turning structures with historical and instantaneous estimates.
+- Add candidate-phase discharge turning based on lane service budgets, positions and historical completion of unknown intentions.
+- Preserve the v1.0.4 default link-historical behavior and existing physical storage/load semantics.
+- Add turning diagnostics, focused unit tests and independent arithmetic and closed-loop validation.
+
 ## [1.0.4]
 
 - Add optional inheritance of phase-specific yellow and red clearance durations from native SUMO signal programs.

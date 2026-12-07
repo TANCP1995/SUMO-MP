@@ -11,3 +11,7 @@ to the example (or change the path). For JSON paths are relative to the JSON fil
 Run `python quickstart.py` or `sumo-mp --config experiment.json` from this folder.
 The optional time window is relative to initialization. Change the end time to
 suit your demand and allow the native controller to resume after soft release.
+
+For candidate-phase turning estimates, add `"turning_model": "movement"` and
+`"turning_mode": "discharge"` to the JSON `controller` object, or pass the same
+keyword arguments to `MPController`. The default remains `link` / `historical`.

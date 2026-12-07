@@ -25,6 +25,7 @@ class Visit:
     class_event: list | None = None
     lane: str | None = None
     upstream_entered: float | None = None
+    onward_event: list | None = None
 
 
 class EventWindow:
@@ -97,6 +98,9 @@ class Observer:
         self._arrivals = EventWindow()
         self._cv_arrivals = EventWindow()
         self._turn_events = EventWindow()
+        self.track_onward = False
+        self.discharge_observation = False
+        self._onward_events = EventWindow()
         self.arrivals = self._arrivals.events
         self.cv_arrivals = self._cv_arrivals.events
         self.load_types = load_types
@@ -247,7 +251,7 @@ class Observer:
                         ready = eligible(vid, vclass, old.typ, route, idx, 0.0)
                     storage_sample = (self.storage_tail_enabled and
                                       (self.storage_types is None or old.typ in self.storage_types))
-                    onward = None
+                    onward = old.onward_event[1][1] if old.onward_event is not None else None
                     if storage_sample:
                         route = tuple(api.vehicle.getRoute(vid))
                         idx = api.vehicle.getRouteIndex(vid)
@@ -300,7 +304,7 @@ class Observer:
             lane = None
             region = self.regions.upstream.get(movement[0]) if self.regions else None
             downstream_region = self.regions.downstream.get(movement[0]) if self.regions else None
-            if region is not None or (build_states and (need_position or platform_match or storage_sample or downstream_region is not None)):
+            if region is not None or (build_states and (need_position or platform_match or storage_sample or downstream_region is not None or self.discharge_observation)):
                 lane = api.vehicle.getLaneID(vid)
                 if lane not in self.lengths:
                     self.lengths[lane] = api.lane.getLength(lane)
@@ -309,7 +313,7 @@ class Observer:
                     raise ValueError(f'Invalid lane length: {lane}')
                 position = api.vehicle.getLanePosition(vid)
                 fraction = min(1.0, max(0.0, position / length))
-                if storage_sample or self.include_lane:
+                if storage_sample or self.include_lane or self.discharge_observation:
                     lane_position = position
             if self.network is None:
                 progress = fraction
@@ -339,6 +343,20 @@ class Observer:
                     self._turn_events.append(event)
                 if self.storage_tail_enabled and (self.storage_types is None or typ in self.storage_types):
                     self._storage_turn_events.append(event)
+            onward_event = None
+            onward = None
+            if self.track_onward and (self.types is None or typ in self.types):
+                if movement[1] is not None:
+                    onward = (self._route_onward(route, idx) if self.network is not None else
+                              (movement[1], route[idx + 2] if idx + 2 < len(route) else None))
+                key = (movement, onward)
+                if continuing and old.onward_event is not None:
+                    onward_event = old.onward_event
+                    self._onward_events.change(onward_event, key)
+                    onward_event[1] = key
+                else:
+                    onward_event = [now, key]
+                    self._onward_events.append(onward_event)
             class_event = None
             if self.track_classes:
                 if continuing and old.class_event is not None:
@@ -356,7 +374,7 @@ class Observer:
             upstream_entered = None
             if region is not None and region.contains(progress):
                 upstream_entered = (old.upstream_entered if continuing and old.upstream_entered is not None else now)
-            current[vid] = Visit(movement, entered, typ, edge, idx, progress, ff, event, class_event, storage_lane, upstream_entered)
+            current[vid] = Visit(movement, entered, typ, edge, idx, progress, ff, event, class_event, storage_lane, upstream_entered, onward_event)
             if build_states:
                 states.append(VehicleState(
                     movement,
@@ -370,9 +388,9 @@ class Observer:
                     vclass,
                     persons(vid, typ),
                     eligible(vid, vclass, typ, route, idx, fraction),
-                    lane if storage_sample or self.include_lane else None,
+                    lane if storage_sample or self.include_lane or self.discharge_observation else None,
                     lane_position,
-                    self._route_onward(route, idx) if storage_sample and self.network is not None else None
+                    self._route_onward(route, idx) if storage_sample and self.network is not None else onward
                 ))
         self.previous = current
         if self.track_classes:
@@ -385,6 +403,8 @@ class Observer:
             (self._storage_turn_events, self.turn_window)
         ):
             ledger.expire(now - window)
+        if self.track_onward:
+            self._onward_events.expire(now - self.turn_window)
         return states
 
     def offered(self, now, step, *, cv=False):

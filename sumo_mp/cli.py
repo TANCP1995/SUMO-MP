@@ -78,6 +78,8 @@ def main():
         help='Use all vehicles or only the specified vehicle type IDs. Omit for automatic scope selection. Legacy cv is an alias for subset.',
     )
     group.add_argument('--vehicle-type', action='append', help='Exact observed SUMO vehicle type ID; repeat for multiple types.')
+    group.add_argument('--turning-model', choices=['link','movement'], default='link', help='Turning probability structure.')
+    group.add_argument('--turning-mode', choices=['historical','instantaneous','discharge'], default='historical', help='Turning estimator; discharge requires movement.')
     group.add_argument(
         '--turning-window',
         type=float,
@@ -335,6 +337,8 @@ def main():
         observation=args.observation,
         flow_window=args.flow_window,
         turning_window=args.turning_window,
+        turning_model=args.turning_model,
+        turning_mode=args.turning_mode,
         load_estimator=args.load_estimator,
         sample_penetration=args.sample_penetration,
         cv_penetration=args.cv_penetration,

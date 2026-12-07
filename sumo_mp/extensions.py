@@ -51,6 +51,8 @@ class PressureContext:
     downstream: Mapping
     turns: Mapping
     receiving_state: Mapping
+    movement_turns: Mapping | None = None
+    movement_receiving_state: Mapping | None = None
 
 
 @dataclass(frozen=True)

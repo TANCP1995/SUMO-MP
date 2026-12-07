@@ -11,6 +11,8 @@ from pathlib import Path
 
 from .core import Phase, movement_states, normalize_pressure, VEHICLE_WEIGHT_SCOPES, state_pair, select_phase, downstream_state, transition_state, continuous_movements
 from .observe import Observer
+from .turning import (validate_turning, instantaneous_links, instantaneous_pairs,
+                      conditional_rows, movement_receiving, discharge_rows)
 from .observation_region import ObservationRegions, observation_lengths
 from .performance import Profile, VARIABLES
 from .network import LogicalNetwork, LogicalNetworkBuilder, net_from_config, normalize_classes
@@ -31,7 +33,7 @@ from .simulation import simulation_command
 from .storage import MovementStorage
 from .head_service import LaneHeadService
 from .effective_service import (resolve_service_model, LaneReceivingSpace, DischargeFeedback,
-                                corrected_rates, connection_storage_interval)
+                                corrected_rates, connection_storage_interval, lane_allocations)
 from .extensions import (ObservationContext, PressureContext, ServiceContext, ArrivalContext, PhaseContext, SignalStatus,
                          validate_values, validate_movement_estimate, readonly)
 from .green import GreenConstraint
@@ -98,6 +100,8 @@ class MPController:
         vehicle_types=None,
         flow_window=300.0,
         turning_window=300.0,
+        turning_model='link',
+        turning_mode='historical',
         saturation_flow=1800.0,
         stop_speed=0.1,
         tls_ids=None,
@@ -229,6 +233,18 @@ class MPController:
         self.upstream_estimator = upstream_estimator
         self.downstream_estimator = downstream_estimator
         self.turning_estimator = turning_estimator
+        validate_turning(turning_model, turning_mode)
+        self.turning_model, self.turning_mode = turning_model, turning_mode
+        self._new_turning = (turning_model, turning_mode) != ('link', 'historical')
+        self._discharge_turning = turning_mode == 'discharge'
+        if self._new_turning and (turn_ratios is not None or turning_estimator is not None):
+            raise ValueError('Built-in turning modes cannot be combined with turn_ratios or turning_estimator')
+        if self._discharge_turning and pressure_model is not None:
+            raise ValueError('discharge turning requires the built-in phase-specific pressure evaluation')
+        if self._discharge_turning and (service_rates or service_estimator is not None or service_modifiers):
+            raise ValueError('discharge turning requires physical lane service, not aggregate service overrides/providers')
+        if self._discharge_turning and right_turn_mode != 'movement_separate':
+            raise ValueError('discharge turning requires movement_separate pressure groups')
         self.pressure_model = pressure_model
         self.service_estimator = service_estimator
         self.service_modifiers = tuple(service_modifiers)
@@ -466,7 +482,7 @@ class MPController:
                 raise ValueError('Subset-only VT requires subset storage observation')
         self._head_service = LaneHeadService() if self.head_observation != 'none' else None
         self._connection_storage = self.storage_correction and self.storage_mode == 'connection'
-        self._lane_service = self._head_service or (LaneHeadService() if self.service_model == 'effective' or self._connection_storage else None)
+        self._lane_service = self._head_service or (LaneHeadService() if self.service_model == 'effective' or self._connection_storage or self._discharge_turning else None)
         self._receiving = self._vt_receiving = self._feedback = None
         if self.discharge_feedback:
             penetration = None if self._sample_only_load or self.observation == 'all' else sample_penetration
@@ -951,8 +967,10 @@ class MPController:
         full = any((f is not None for f in (self.upstream_weight, self.downstream_weight, self.vehicle_weight)))
         full = full or self._extensions or self.sink.enabled('vehicles')
         self.observer.strict_sample = self.observation == 'subset'
+        self.observer.track_onward = self.turning_model == 'movement'
+        self.observer.discharge_observation = self._discharge_turning
         self.observer.include_lane = self._extensions or self.sink.enabled('vehicles')
-        self._need_speed = full or self.pressure == 'q-halt'
+        self._need_speed = full or self.pressure == 'q-halt' or self._discharge_turning
         self._need_position = full or self.pressure == 'pw' or bool(self.regions and self.regions.active)
         fields = set(VARIABLES)
         if not self._need_speed:
@@ -983,6 +1001,8 @@ class MPController:
                 self._receiving = LaneReceivingSpace(lengths,self.jam_density,self.storage_factor,self.stop_speed)
             if self._connection_storage:
                 self._vt_receiving = self._receiving if self._receiving is not None and self.storage_estimator == self.observation else LaneReceivingSpace(lengths,self.jam_density,self.storage_factor,self.stop_speed)
+        if self._discharge_turning:
+            fields.update(('getLaneID','getLanePosition','getSpeed'))
         self.observer.reader_fields = fields
         self.observer.initialize(api)
         if self.storage_correction and self.storage_mode == 'link':
@@ -1042,7 +1062,7 @@ class MPController:
                 'selection_loss':self.selection_loss, 'kappa':self.kappa,'rho_max':self.rho_max,'min_interval':self.minimum,'max_interval':self.maximum,'interval_grid':self.interval_grid,
                 'yellow':self.yellow,'all_red':self.red,'clearance_mode':self.clearance_mode,'clearance_scope':self.clearance_scope,'green_limits':self.green.default,'phase_green_limits':self.green.overrides,'constraint_policy':self.green.policy,'max_red_time':self.max_red_time,
                 'storage_correction':self.storage_correction,'storage_mode':self.storage_mode,'storage_estimator':self.storage_estimator,'storage_sample_penetration':self.storage_sample_penetration,'storage_factor':self.storage_factor,'jam_density':self.jam_density,'storage_turning':self.storage_turning,
-                'load_estimator':self.load_estimator,'sample_penetration':self.sample_penetration,'sample_only_load':self._sample_only_load and self.arrival_estimator is None and self.timescale=='variable','flow_window':self.flow_window,'turning_window':self.turning_window,
+                'load_estimator':self.load_estimator,'sample_penetration':self.sample_penetration,'sample_only_load':self._sample_only_load and self.arrival_estimator is None and self.timescale=='variable','flow_window':self.flow_window,'turning_window':self.turning_window,'turning_model':self.turning_model,'turning_mode':self.turning_mode,
                 'service_weighting':self.service_weighting,'service_model':self.service_model,'discharge_feedback':self.discharge_feedback,'receiving_correction':self.receiving_correction,'feedback_recovery_intervals':self.feedback_recovery_intervals,'feedback_min_green':self.feedback_min_green,'feedback_min_waiting_cv':self.feedback_min_waiting_cv,'head_observation':self.head_observation,'head_distance':self.head_distance,'seed':self.seed,'step':self.step,
                 'vehicle_weighting':self.vehicle_weighting,'stop_speed':self.stop_speed,'binary':self.binary,'backend':self.backend,
                 'providers':{k:getattr(self,k) for k in ('upstream_estimator','downstream_estimator','turning_estimator','pressure_model','service_estimator','service_modifiers','arrival_estimator','phase_filters','upstream_weight','downstream_weight','vehicle_weight')},
@@ -1301,6 +1321,69 @@ class MPController:
             return self.sample_penetration
         return {m: values.get(m, 0.0) / fraction(m) for m in s.movements}
 
+    def _discharge_allocations(self,tls,s,i,interval,departure,scoring,effective_trace,heads,class_u):
+        """Potential mass by physical incoming lane and movement, no shared-lane duplication."""
+        compiled = self._lane_service.phases[tls][0][i]
+        entries, nominal, resources = compiled
+        rates, spaces = Counter(), {}
+        if effective_trace is not None:
+            for row in effective_trace:
+                lane,target = row['connection']
+                rates[lane,row['movement'],target] += row['effective_rate']
+                spaces[target] = row['receiving_space']
+        else:
+            # Reuse the physical lane/movement share allocation. Known heads
+            # may replace that allocation just as in the existing service model.
+            for lane,c,rate in lane_allocations(compiled,heads or {},class_u,self._restricted.get(tls,())):
+                rates[lane,c.movement,c.target] += rate
+        totals = Counter()
+        for (lane,m,target),rate in rates.items():
+            totals[m] += rate
+        # Never exceed the actual movement rate used for scoring (before
+        # lane-average weighting). A provider with no lane allocation is not
+        # accepted by the discharge mode.
+        for (lane,m,target),rate in tuple(rates.items()):
+            rates[lane,m,target] = rate * min(1.,scoring.get(m,0.)/totals[m]) if totals[m]>0 else 0.
+        by_lane = Counter()
+        for (lane,m,target),rate in rates.items(): by_lane[lane] += rate
+        direct = i==s.current or (s.current,i) in s.direct
+        old_entries = self._lane_service.phases[tls][0][s.current][0]
+        transition = s.transition_states[s.current,i]
+        connection_mass, target_mass = [], Counter()
+        for (lane,m,target),rate in rates.items():
+            # A lane budget is a single physical resource. Use calibrated
+            # saturation and do not multiply by destination lane count.
+            cap = self.capacity_model.lane_rates.get(lane,self.saturation)
+            rate *= min(1.,cap/by_lane[lane]) if by_lane[lane]>0 else 0.
+            connections = [c for c in entries.get(lane,()) if c.movement==m and c.target==target]
+            old = {(c.signal_index,c.target):c.rate for c in old_entries.get(lane,()) if c.movement==m}
+            # A retained connection gets the full frame only when its old
+            # physical rate also supports the new allocation. Otherwise use
+            # the shorter target green (conservative for a rate increase).
+            retained = bool(connections) and all(
+                old.get((c.signal_index,c.target),0.) >= c.rate-1e-10 and
+                transition[0][c.signal_index] in 'Ggs' and
+                (departure.all_red<=0 or transition[1][c.signal_index] in 'Ggs') for c in connections)
+            green = max(0.,interval if direct or retained else interval-departure.total)
+            if rate>0 and green>0:
+                mass=rate*green
+                connection_mass.append((lane,m,target,mass,green,connections))
+                target_mass[target]+=mass
+        # The existing effective-rate calculation uses its scoring green;
+        # recheck its shared receiving space against our physical horizon.
+        budgets, greens, eligible = Counter(), {}, {}
+        for lane,m,target,mass,green,connections in connection_mass:
+            if target in spaces and target_mass[target]>0:
+                mass *= min(1.,max(0.,spaces[target])/target_mass[target])
+            if mass<=1e-12: continue
+            budgets[lane,m]+=mass
+            greens[lane,m]=max(greens.get((lane,m),0.),green)
+            classes = None if any(c.allowed is None for c in connections) else frozenset().union(*(c.allowed for c in connections))
+            if (lane,m) not in eligible: eligible[lane,m]=classes
+            elif eligible[lane,m] is None or classes is None: eligible[lane,m]=None
+            else: eligible[lane,m]=eligible[lane,m] | classes
+        return {key:(mass,greens[key]) for key,mass in budgets.items()}, eligible
+
     def update(self, *, now=None):
         """Observe vehicles and advance signals at the current simulation step.
 
@@ -1433,6 +1516,21 @@ class MPController:
                 turn_states
             ))
         physical_turns = turns
+        turn_rows = None
+        raw_upstream = u
+        sample_by_lane = defaultdict(list)
+        if self._new_turning:
+            turn_sample = tuple(v for v in vehicles if self.types is None or v.type_id in self.types)
+            if self.turning_model == 'link':
+                turns = instantaneous_links(turn_sample, physical_turns)
+            else:
+                turn_rows = conditional_rows(self.known | turn_states, physical_turns,
+                    self.observer._onward_events.counts,
+                    instantaneous_pairs(turn_sample) if self.turning_mode == 'instantaneous' else None)
+                if self._discharge_turning:
+                    for v in turn_sample:
+                        if v.lane_id is not None and v.lane_position is not None:
+                            sample_by_lane[v.lane_id].append(v)
         if self.pressure_alias:
 
             def aggregate(values):
@@ -1449,6 +1547,8 @@ class MPController:
                 class_u = dict(grouped)
         with self.profile.measure('downstream_state'):
             downstream = downstream_state(turns, d)
+            receiving_by_movement = (movement_receiving(turn_rows,d,raw_upstream,self.pressure_alias)
+                                     if turn_rows is not None else None)
         shared = None
         if self.timescale == 'variable' and self.arrival_estimator is None and (not callable(self.load_estimator)):
             with self.profile.measure('arrival_estimation'):
@@ -1549,11 +1649,13 @@ class MPController:
             else:
                 timing = fixed_interval(self.decision_interval, self.step)
             ms = self._service_movements[tls]
-            pc = (PressureContext(ctx,tls,frozenset(ms),readonly(u),readonly(d),readonly(turns),readonly(downstream))
+            pc = (PressureContext(ctx,tls,frozenset(ms),readonly(u),readonly(d),readonly(turns),readonly(downstream),
+                                  readonly({m:readonly(row) for m,row in turn_rows.items()}) if turn_rows is not None else None,
+                                  readonly(receiving_by_movement) if receiving_by_movement is not None else None)
                   if self.pressure_model is not None or self.service_estimator is not None or self.service_modifiers or self.phase_filters else None)
             with self.profile.measure('pressure_calculation'):
                 w = (validate_values(self.pressure_model(pc),name='pressure_model',allowed=ms,signed=True)
-                     if self.pressure_model is not None else {m: max(0.0, u.get(m, 0.0) - downstream.get(m[1], 0.0)) for m in ms})
+                     if self.pressure_model is not None else {m: max(0.0, u.get(m, 0.0) - (receiving_by_movement.get(m, 0.0) if receiving_by_movement is not None else downstream.get(m[1], 0.0))) for m in ms})
             for m in ms & self.pressure_alias.keys():
                 w[m] = 0.0
             red_times = {m: 0.0 if s.red_since[m] is None else max(0.0, now - s.red_since[m]) for m in ms}
@@ -1603,6 +1705,7 @@ class MPController:
                             rates = validate_values(provider(sc),name='service provider',allowed=set(p.service))
                         result.append(rates)
                     scoring = result
+                physical_scoring = scoring if scoring is not None else [p.service for p in s.phases]
                 if self.service_weighting == 'lane-average':
                     counts = self.capacity_model.movement_lane_counts[tls]
                     rates = scoring if scoring is not None else [p.service for p in s.phases]
@@ -1616,8 +1719,37 @@ class MPController:
                 if not s.continuity:
                     self._compile_transitions(s)
                 continuous = tuple(frozenset(s.phases[i].service) if (s.current,i) in s.direct else s.continuity[s.current,i] for i in range(len(s.phases)))
+                phase_pressures = None
+                discharge_trace = None
+                discharge_candidate_rows = None
+                def discharge_candidates(intervals):
+                    # Physical, per-lane rate allocations are independent of
+                    # lane-average/total scoring normalization. Use candidate
+                    # execution horizons, not the selection-loss override.
+                    result, details, candidate_rows = [], [], []
+                    for i, phase in enumerate(s.phases):
+                        interval = self.green.interval(tls,s,i,now,intervals[i],
+                            0. if i==s.current or (s.current,i) in s.direct else departure.total)
+                        allocations, eligible = self._discharge_allocations(tls,s,i,interval,departure,
+                            physical_scoring[i],effective_trace[i] if effective_trace is not None else None,
+                            heads,class_u)
+                        rows, trace = discharge_rows(sample_by_lane, turn_rows, allocations,
+                            self._lane_service.lengths, self.jam_density, self.stop_speed, self.observation=='subset',
+                            horizon=interval,allowed_classes=eligible)
+                        receiving = movement_receiving(rows,d,raw_upstream,self.pressure_alias)
+                        result.append({m: max(0., u.get(m,0.)-receiving.get(m,0.)) for m in ms})
+                        details.append({'interval':interval,'mass':trace,'allocations':allocations})
+                        candidate_rows.append({m:rows[m] for m in ms if m in rows})
+                    return result, details, candidate_rows
+                if self._discharge_turning:
+                    phase_pressures, discharge_trace, discharge_candidate_rows = discharge_candidates([timing.interval]*len(s.phases))
                 select_options = dict(interval=timing.interval, loss=sel_loss, red_times=red_times,
                                       scoring_rates=scoring, urgent_movements=urgent, continuous=continuous)
+                if phase_pressures is not None:
+                    select_options['phase_pressures'] = phase_pressures
+                def positive_pressure(indices):
+                    return any((phase_pressures[i] if phase_pressures is not None else w).get(m,0.) > 1e-9
+                               for i in indices for m in s.phases[i].service)
                 allowed, green_reason = self.green.candidates(tls,s,now)
                 if not allowed:
                     raise RuntimeError(f'{tls}: no phase satisfies green constraints')
@@ -1634,7 +1766,7 @@ class MPController:
                         allowed = tuple(sorted(set(requested)))
                     chosen,scores = select_phase(s.phases,w,s.current,eligible_phases=allowed,**select_options)
                 head_fallback = ((self.service_model == 'effective' or (self._head_service is not None and bool(heads.keys() & self._head_service.phases[tls][1]))) and not urgent and
-                                 any(w.get(m,0.) > 1e-9 for i in allowed for m in s.phases[i].service) and (max(abs(scores[i]) for i in allowed) if self.pressure_model is not None else max(scores[i] for i in allowed)) <= 1e-9)
+                                 positive_pressure(allowed) and (max(abs(scores[i]) for i in allowed) if self.pressure_model is not None else max(scores[i] for i in allowed)) <= 1e-9)
                 if head_fallback:
                     # If every pressure score is zero, first try a phase with
                     # positive estimated service; cycle all only when none exists.
@@ -1706,13 +1838,16 @@ class MPController:
                         candidates.append(result)
                 feasible = [i for i in allowed if not candidates[i].infeasible]
                 feasible_count = len(feasible)
+                if self._discharge_turning:
+                    phase_pressures, discharge_trace, discharge_candidate_rows = discharge_candidates([c.interval for c in candidates])
+                    select_options['phase_pressures'] = phase_pressures
                 if feasible:
                     chosen, scores = select_phase(s.phases, w, s.current, eligible_phases=feasible, **select_options)
                     # With positive pressure but no effective score among the feasible
                     # candidates, avoid indefinite hold. Only choose a feasible phase.
                     head_fallback = ((self.service_model == 'effective' or (self._head_service is not None and bool(heads.keys() & self._head_service.phases[tls][1]))) and
                         not any(service[i].get(m,0.) > 0 for i in feasible for m in urgent) and
-                        any(w.get(m,0.) > 1e-9 for i in feasible for m in s.phases[i].service) and
+                        positive_pressure(feasible) and
                         (max(abs(scores[i]) for i in feasible) if self.pressure_model is not None else max(scores[i] for i in feasible)) <= 1e-9)
                     if head_fallback:
                         candidates_with_service=[i for i in feasible if any(r>1e-12 for r in service[i].values())] if self.service_model=='effective' else []
@@ -1729,9 +1864,13 @@ class MPController:
                     chosen = min(allowed,key=lambda i:(i-s.current-1)%len(s.phases))
                     storage_fallback = True
                     head_fallback = False
+                    if self._discharge_turning:
+                        _, scores = select_phase(s.phases,w,s.current,eligible_phases=allowed,**select_options)
                 storage = candidates[chosen]
                 storage_diagnostics = diagnostics[chosen]
                 executed = storage.interval
+            if phase_pressures is not None:
+                w = phase_pressures[chosen]
             pre_green_interval = executed
             direct = (s.current,chosen) in s.direct
             action_clearance = Clearance(0.,0.) if chosen==s.current or direct else departure
@@ -1815,9 +1954,22 @@ class MPController:
                 if self.retain_records: self.records.append(record)
                 if self.sink.enabled('decisions'): self.sink.emit('decisions',record,time=now,tls=tls)
             if self.sink.groups:
-                if self.sink.accepts('states',now,tls): self.sink.emit('states',{'upstream':{m:u.get(m,0.) for m in ms},'downstream':{m:d.get(m,0.) for m in d if m[0] in {a[1] for a in ms}},'receiving':{m[1]:downstream.get(m[1],0.) for m in ms}},time=now,tls=tls)
-                if self.sink.accepts('turns',now,tls): self.sink.emit('turns',{'ratios':{m:r for m,r in turns.items() if m[0] in {a[1] for a in ms}}},time=now,tls=tls)
-                if self.sink.accepts('pressure',now,tls): self.sink.emit('pressure',{'pressure':w},time=now,tls=tls)
+                if self.sink.accepts('states',now,tls):
+                    state_trace = {'upstream':{m:u.get(m,0.) for m in ms},'downstream':{m:d.get(m,0.) for m in d if m[0] in {a[1] for a in ms}},'receiving':{m[1]:downstream.get(m[1],0.) for m in ms}}
+                    if turn_rows is not None:
+                        recv = receiving_by_movement if discharge_candidate_rows is None else movement_receiving(discharge_candidate_rows[chosen],d,raw_upstream,self.pressure_alias)
+                        state_trace['movement_receiving'] = {m:recv.get(m,0.) for m in ms}
+                    self.sink.emit('states',state_trace,time=now,tls=tls)
+                if self.sink.accepts('turns',now,tls):
+                    turn_trace = {'ratios':{m:r for m,r in turns.items() if m[0] in {a[1] for a in ms}}}
+                    if self._new_turning:
+                        turn_trace.update(model=self.turning_model,mode=self.turning_mode)
+                    if turn_rows is not None:
+                        turn_trace.update(
+                            movement_ratios={m:turn_rows[m] for m in ms if m in turn_rows},
+                            phase_movement_ratios=discharge_candidate_rows,discharge=discharge_trace)
+                    self.sink.emit('turns',turn_trace,time=now,tls=tls)
+                if self.sink.accepts('pressure',now,tls): self.sink.emit('pressure',{'pressure':w,**({'candidate_pressures':phase_pressures} if phase_pressures is not None else {})},time=now,tls=tls)
                 if self.sink.accepts('services',now,tls): self.sink.emit('services',{'nominal':[p.service for p in s.phases],'before_head':head_baseline,'scoring':service,'continuous':continuous,'service_model':self.service_model,'connection_rates':effective_trace,'feedback':self._feedback.audit.get(tls) if self._feedback else None,'receiving_spaces':{k:self._receiving.spaces[k] for k in self._target_lanes[tls]} if self._receiving else None},time=now,tls=tls)
                 if self.sink.accepts('phase_scores',now,tls): self.sink.emit('phase_scores',{'scores':scores,'current':s.current,'chosen':chosen,'allowed':allowed,'feasible':feasible if self.storage_correction else allowed,'unconstrained':unconstrained_choice,'head_fallback':head_fallback,'storage_fallback':storage_fallback},time=now,tls=tls)
                 if self.sink.accepts('heads',now,tls): self.sink.emit('heads',{'mode':self.head_observation,'heads':{l:heads[l] for l in self._head_service.phases[tls][1] if l in heads} if heads is not None else None},time=now,tls=tls)

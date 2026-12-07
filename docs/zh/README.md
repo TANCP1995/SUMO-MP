@@ -12,7 +12,7 @@ SUMO-MP 是面向 SUMO 微观仿真的 Max-Pressure 信号控制 Python 软件�
 VT-MP 使用 SciPy 的线性规划求解器。安装提供的 Wheel：
 
 ```sh
-python -m pip install "sumo_mp-1.0.4-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.5-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -152,6 +152,8 @@ sumo-mp scenario.sumocfg --control-start 900 --control-end 4500
 | `--vehicle-class <CLASS>` | 建模车辆类别，可重复 | 全部车辆类别 |
 | `--flow-window <TIME>` | 到达流率统计窗口（s） | 300 |
 | `--turning-window <TIME>` | 转向比例统计窗口（s） | 300 |
+| `--turning-model {link,movement}` | 转向比结构 | link |
+| `--turning-mode {historical,instantaneous,discharge}` | 转向比估计模式 | historical |
 | `--sample-penetration <FLOAT>` | 已知且具有代表性的样本比例 (0, 1] | 未设置 |
 | `--vehicle-weighting <TYPE>` | `none` 不加权或 `passengers` 人数加权 | `none` |
 | `--vehicle-weight-scope <TYPE>` | `both` 上下游或 `upstream` 仅上游 | `both` |
@@ -165,6 +167,43 @@ sumo-mp scenario.sumocfg --vehicle-weighting passengers --vehicle-weight-scope u
 如已知代表性渗透率，或提供自定义到达估计器，则可估计全体到达流率。
 人数权重优先使用正的车载人数，否则使用车辆类型/类别的备用权重（默认小汽车 1、公交 15、有轨电车 30）。
 权重作用于压力，不改变物理服务率及储车空间。默认考虑公交计划停站。
+
+### 转向比例估计
+
+默认 `turning_model="link", turning_mode="historical"` 保持 v1.0.4 原有行为。支持以下五种组合：
+
+| 模型 | 模式 | 含义 |
+|---|---|---|
+| `link` | `historical`（默认） | 路段级滚动历史转向比 |
+| `link` | `instantaneous` | 当前观测的路段级转向比 |
+| `movement` | `historical` | 滚动历史条件转向比 |
+| `movement` | `instantaneous` | 当前观测的条件转向比 |
+| `movement` | `discharge` | 基于候选相位放行意图筛选的条件转向比 |
+
+`movement` 模型估计从 `(a,b)` 至 `(b,c)` 的条件转向比。`historical` 对每次完整逻辑路段
+访问只记录一次进入事件；动态改道时修正未过期事件，保留原时间戳。已知行程终止使用
+`(b,None)`。`instantaneous` 使用当前车辆数而非压力权重。无瞬时样本时回退至历史转向比；
+无条件历史样本时回退至接收路段历史分布及原有均匀拓扑先验。
+
+```sh
+sumo-mp scenario.sumocfg --turning-model movement --turning-mode historical
+sumo-mp scenario.sumocfg --turning-model link --turning-mode instantaneous
+sumo-mp scenario.sumocfg --turning-model movement --turning-mode discharge
+```
+
+`discharge` 仅与 `movement` 组合。按物理进口车道的服务份额、有效绿灯、车辆位置及排队密度
+（`jam_density`，veh/m/lane）判断预计放行样本；共享车道及多目标连接不重复分配服务预算。
+移动样本需能按当前速度在候选决策间隔内到达停车线。考虑严格绿灯上限和 VT 储车约束缩短后的
+候选间隔。部分观测时，未知的潜在放行量通过历史条件转向比分配；全观测时不把未使用的潜在
+服务能力虚构为车辆。没有有效意图时自然回退历史分布，不另设融合超参数。
+
+该模式是基于容量的放行意图筛选，不是精确放行预测：目前仅逐车筛选当前位于实际受控进口
+物理车道的车辆；尚未逐车预测未来到达、换道、复杂排队间隙以及仍在上游合并物理路段的车辆。
+保持原有潜在服务能力评分、负荷估计和储车约束的语义不变，仅改变压力计算中的转向比。
+状态及候选相位相关转向比不直接继承固定转向概率的稳定性证明。
+`discharge` 暂要求 `movement_separate` 及物理车道服务模型，不与聚合 `service_rates` 或自定义
+压力/服务提供器组合。原有 `turn_ratios` 和 `turning_estimator` 接口保留在默认模式中。
+`turns` 诊断输出条件行、各候选相位转向行、车道预算及已知/未知车辆量；`pressure` 输出候选相位压力。
 
 ### 有效压力观测长度
 

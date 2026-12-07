@@ -18,31 +18,31 @@ test_supported_native_types (test_control_window.ControlWindowTests.test_support
 test_validation (test_control_window.ControlWindowTests.test_validation) ... ok
 test_warmup_observation_keeps_arrivals_and_visit_age (test_control_window.ControlWindowTests.test_warmup_observation_keeps_arrivals_and_visit_age) ... ok
 test_window_too_short_no_takeover (test_control_window.ControlWindowTests.test_window_too_short_no_takeover) ... ok
-test_default_fixed_overlap (test_departing_clearance.ExecutionTests.test_default_fixed_overlap) ... tests\test_departing_clearance.py:85: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_default_fixed_overlap (test_departing_clearance.ExecutionTests.test_default_fixed_overlap) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:85: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   a=fixture(OVERLAP);c=controller();c.initialize(a);a.tick(c,19)
 ok
-test_direct_short_frame (test_departing_clearance.ExecutionTests.test_direct_short_frame) ... tests\test_departing_clearance.py:122: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_direct_short_frame (test_departing_clearance.ExecutionTests.test_direct_short_frame) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:122: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   c.initialize(a);a.tick(c,2)
 ok
-test_hold_never_clearance (test_departing_clearance.ExecutionTests.test_hold_never_clearance) ... tests\test_departing_clearance.py:155: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_hold_never_clearance (test_departing_clearance.ExecutionTests.test_hold_never_clearance) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:155: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   c.initialize(a);a.tick(c,30)
 ok
-test_inherited_overlap_and_red_clock (test_departing_clearance.ExecutionTests.test_inherited_overlap_and_red_clock) ... tests\test_departing_clearance.py:94: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_inherited_overlap_and_red_clock (test_departing_clearance.ExecutionTests.test_inherited_overlap_and_red_clock) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:94: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   a=fixture(OVERLAP);c=controller(clearance_mode='inherit');c.initialize(a)
 ok
-test_legacy_intersection_modes (test_departing_clearance.ExecutionTests.test_legacy_intersection_modes) ... tests\test_departing_clearance.py:106: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_legacy_intersection_modes (test_departing_clearance.ExecutionTests.test_legacy_intersection_modes) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:106: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   a=fixture(OVERLAP);c=controller(clearance_scope='intersection',clearance_mode=mode);c.initialize(a);a.tick(c,end)
 ok
-test_priority_only_direct_fixed (test_departing_clearance.ExecutionTests.test_priority_only_direct_fixed) ... tests\test_departing_clearance.py:115: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_priority_only_direct_fixed (test_departing_clearance.ExecutionTests.test_priority_only_direct_fixed) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:115: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   a=fixture([('Gg',10),('gG',10)]);c=controller();c.initialize(a);a.tick(c,15)
 ok
-test_priority_only_direct_inherited_vt (test_departing_clearance.ExecutionTests.test_priority_only_direct_inherited_vt) ... tests\test_departing_clearance.py:131: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_priority_only_direct_inherited_vt (test_departing_clearance.ExecutionTests.test_priority_only_direct_inherited_vt) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:131: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   c.initialize(a);a.tick(c,10)
 ok
-test_storage_uses_full_retained_discharge (test_departing_clearance.ExecutionTests.test_storage_uses_full_retained_discharge) ... tests\test_departing_clearance.py:140: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_storage_uses_full_retained_discharge (test_departing_clearance.ExecutionTests.test_storage_uses_full_retained_discharge) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:140: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   c.initialize(a);s=c.signals['T']
 ok
-test_zero_red_retains_priority (test_departing_clearance.ExecutionTests.test_zero_red_retains_priority) ... tests\test_departing_clearance.py:111: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
+test_zero_red_retains_priority (test_departing_clearance.ExecutionTests.test_zero_red_retains_priority) ... /mnt/data/release_work/sumo_mp-1.0.4/tests/test_departing_clearance.py:111: RuntimeWarning: Some permissive connection conflicts could not be resolved; using opposed factors. See capacity report.
   a=fixture(OVERLAP);c=controller(all_red_time=0);c.initialize(a);a.tick(c,3)
 ok
 test_all_indications (test_departing_clearance.TransitionTests.test_all_indications) ... ok
@@ -103,8 +103,29 @@ test_multiple_steps_side_ports_routes (test_short_links.ShortLinkTests.test_mult
 test_negative_threshold (test_short_links.ShortLinkTests.test_negative_threshold) ... ok
 test_stop_at_signal (test_short_links.ShortLinkTests.test_stop_at_signal) ... ok
 test_warning_not_network_edit (test_short_links.ShortLinkTests.test_warning_not_network_edit) ... ok
+test_all_modes_full_controller (test_turning.ControllerTests.test_all_modes_full_controller) ... ok
+test_lane_average_does_not_change_physical_mass (test_turning.ControllerTests.test_lane_average_does_not_change_physical_mass) ... ok
+test_subset_no_hidden_reads (test_turning.ControllerTests.test_subset_no_hidden_reads) ... ok
+test_vt_storage_shortens_candidate_screen (test_turning.ControllerTests.test_vt_storage_shortens_candidate_screen) ... ok
+test_fractional_service (test_turning.DischargeTests.test_fractional_service) ... ok
+test_full_observation_no_fabricated_residual (test_turning.DischargeTests.test_full_observation_no_fabricated_residual) ... ok
+test_moving_probe_reach_and_clearance (test_turning.DischargeTests.test_moving_probe_reach_and_clearance) ... ok
+test_partial_position_and_history_fill (test_turning.DischargeTests.test_partial_position_and_history_fill) ... ok
+test_permission_and_dwell (test_turning.DischargeTests.test_permission_and_dwell) ... ok
+test_shared_lane_budget_and_fifo (test_turning.DischargeTests.test_shared_lane_budget_and_fifo) ... ok
+test_two_lanes_not_twice_the_distance (test_turning.DischargeTests.test_two_lanes_not_twice_the_distance) ... ok
+test_unknown_intent_and_no_probe (test_turning.DischargeTests.test_unknown_intent_and_no_probe) ... ok
+test_event_short_visit_reroute_expiry_and_sink (test_turning.EventTests.test_event_short_visit_reroute_expiry_and_sink) ... ok
+test_logical_link_internal_continuity (test_turning.EventTests.test_logical_link_internal_continuity) ... ok
+test_no_default_joint_history (test_turning.EventTests.test_no_default_joint_history) ... ok
+test_api_combinations_and_json (test_turning.TurningRowsTests.test_api_combinations_and_json) ... ok
+test_distinct_source_movements_and_sink (test_turning.TurningRowsTests.test_distinct_source_movements_and_sink) ... ok
+test_fallback_chain (test_turning.TurningRowsTests.test_fallback_chain) ... ok
+test_link_instantaneous_counts_not_pressure_weights (test_turning.TurningRowsTests.test_link_instantaneous_counts_not_pressure_weights) ... ok
+test_phase_specific_pressure_and_zero_pressure_fallback (test_turning.TurningRowsTests.test_phase_specific_pressure_and_zero_pressure_fallback) ... ok
+test_pooled_physical_rows (test_turning.TurningRowsTests.test_pooled_physical_rows) ... ok
 
 ----------------------------------------------------------------------
-Ran 87 tests in 1.405s
+Ran 108 tests in 0.474s
 
 OK

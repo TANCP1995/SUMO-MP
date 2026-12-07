@@ -14,7 +14,7 @@ libsumo Python interface. SciPy is required for VT-MP. Install the supplied
 wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.4-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.5-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -200,6 +200,8 @@ for release. The native program is restored, not its original absolute offset.
 | `--vehicle-class <CLASS>` | Restrict modeled vehicle classes; repeat | all vehicular classes |
 | `--flow-window <TIME>` | Arrival rate window (s) | 300 |
 | `--turning-window <TIME>` | Turning probability window (s) | 300 |
+| `--turning-model {link,movement}` | Turning probability structure | link |
+| `--turning-mode {historical,instantaneous,discharge}` | Turning estimator | historical |
 | `--sample-penetration <FLOAT>` | Known representative sample fraction (0, 1] | unset |
 | `--vehicle-weighting <TYPE>` | `none` or `passengers` | `none` |
 | `--vehicle-weight-scope <TYPE>` | `both` or `upstream` | `both` |
@@ -215,6 +217,63 @@ arrival estimator is provided. Passenger weighting uses positive reported
 onboard person counts, otherwise type/class fallback weights (passenger 1,
 bus 15, tram 30 by default). These weights affect pressure, not physical rates
 or storage. Scheduled transit stops are accounted for by default.
+
+### Turning probabilities
+
+The default `turning_model="link", turning_mode="historical"` preserves
+v1.0.4 behavior. The five supported combinations are listed below.
+
+| Model | Mode | Interpretation |
+|---|---|---|
+| `link` | `historical` (default) | Rolling link-level distribution |
+| `link` | `instantaneous` | Current observed link-level distribution |
+| `movement` | `historical` | Rolling conditional onward distribution |
+| `movement` | `instantaneous` | Current observed conditional onward distribution |
+| `movement` | `discharge` | Candidate-phase conditional distribution from screened discharge intentions |
+
+Use `turning_model="movement"` for conditional onward
+probabilities from `(a,b)` to `(b,c)`. `historical` uses one mutable entry
+record per full logical-link visit (not repeated occupancy observations),
+including a known terminal target `(b,None)`; rerouting updates a live event
+without changing its timestamp. `instantaneous` uses current vehicle counts,
+not the selected pressure weights. Empty instantaneous rows fall back to
+historical rows; empty conditional historical rows fall back to the receiving
+link's historical distribution and its existing uniform topology fallback.
+
+```sh
+sumo-mp scenario.sumocfg --turning-model movement --turning-mode historical
+sumo-mp scenario.sumocfg --turning-model link --turning-mode instantaneous
+sumo-mp scenario.sumocfg --turning-model movement --turning-mode discharge
+```
+
+`discharge` is supported only with `turning_model="movement"`. It evaluates
+candidate-specific observed vehicle intentions using physical incoming lane
+positions, calibrated lane service shares, effective green and a FIFO/jam-rank
+screen. Moving probes must be able to reach the stop line within the candidate
+frame at their observed speed. The screen uses `jam_density` in veh/m/lane;
+unknown vehicles are not ranked by CV order alone. Physical lane budgets are
+not duplicated for shared lanes or alternative target connections. Candidate
+horizons respect strict-green and VT storage interval reductions. In subset
+observation, unobserved potential discharge mass is allocated with the
+historical conditional row. In all observation, unused capacity is not treated
+as extra observed vehicles. No extra penetration or mixing parameter is needed
+for this turning estimate. With no valid intent, use the historical row.
+
+This mode is a capacity-based **intention screen**, not an exact discharge
+forecast: it uses the currently observed vehicles on physical controlled
+incoming lanes; future arrivals, lane changes, complex queue gaps and vehicles
+still on earlier merged edges are not predicted individually. Potential MP
+service scoring, load estimation, and storage correction retain their original
+semantics. The new mode changes the turning row only. Its state/action-dependent
+pressure is not claimed to inherit the classic fixed-routing stability proof.
+For discharge, use separate movements and lane-calibrated services (not
+`approach_aggregate`, aggregate `service_rates`, or custom pressure/service
+providers). Explicit `turn_ratios` / `turning_estimator` remain available in the
+legacy default configuration; they cannot be combined with the new modes.
+`PressureContext.movement_turns` and `movement_receiving_state` expose conditional
+rows for phase-independent custom pressure providers. The `turns` diagnostic
+contains movement rows and, for discharge, phase-specific rows, lane allocations,
+known/unknown mass and screened probes. `pressure` contains candidate weights.
 
 ### Effective pressure observation length
 

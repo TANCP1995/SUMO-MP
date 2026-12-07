@@ -13,6 +13,7 @@ SUMO-MP is a separate Python package; it does not modify SUMO itself.
 - Automatic construction of logical links and movements from SUMO networks.
 - Configurable and independent upstream/downstream pressure observation lengths.
 - Full or partial vehicle observation, vehicle weighting and configurable service rates.
+- Link- or movement-based turning estimates, including candidate-phase discharge screening.
 - Selected traffic lights and optional control windows with soft handovers.
 - TraCI and libsumo interfaces, decision logs and topology diagnostics.
 
@@ -21,7 +22,7 @@ SUMO-MP is a separate Python package; it does not modify SUMO itself.
 Use Python 3.10 or later and install SUMO separately. Install the supplied wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.4-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.5-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -38,6 +39,7 @@ The wheel does not contain the SUMO executable. SciPy is required for VT-MP.
 ```sh
 sumo-mp scenario.sumocfg --pressure cv-mp --interval 15
 sumo-mp scenario.sumocfg --pressure cv-mp --timescale variable
+sumo-mp scenario.sumocfg --pressure cv-mp --turning-model movement --turning-mode discharge
 sumo-mp scenario.sumocfg --control-start 900 --control-end 4500
 sumo-mp-topology scenario.sumocfg --output topology.json
 ```
@@ -60,7 +62,7 @@ If you use SUMO-MP in your research, please cite the software version and the re
 
 ### Software Citation
 
-Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.4). Zenodo. [DOI: 10.5281/zenodo.24879233](https://doi.org/10.5281/zenodo.24879233).
+Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.5). Software. See the Zenodo archive below for version-specific citations.
 
 Concept DOI (all versions): [10.5281/zenodo.24838006](https://doi.org/10.5281/zenodo.24838006).
 

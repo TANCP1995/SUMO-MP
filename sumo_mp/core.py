@@ -246,6 +246,7 @@ def select_phase(
     continuous=None,
     eligible_phases=None,
     signed_pressure=False,
+    phase_pressures=None,
 ) -> tuple[int, tuple[float, ...]]:
     """Service-weighted pressure with movement-specific switching discount.
 
@@ -266,7 +267,10 @@ def select_phase(
     discount = 1.0 if interval is None else max(0.0, 1.0 - loss / interval)
     continuous = continuous if continuous is not None else (frozenset(),) * len(phases)
     rates = [p.service for p in phases] if scoring_rates is None else scoring_rates
-    scores = tuple(sum(rate * (pressure.get(m, 0.0) if signed_pressure else max(0.0, pressure.get(m, 0.0)))
+    weights = (pressure,) * len(phases) if phase_pressures is None else phase_pressures
+    if phase_pressures is not None and (len(weights) != len(phases) or any(not isfinite(v) for row in weights for v in row.values())):
+        raise ValueError("Invalid candidate pressures")
+    scores = tuple(sum(rate * (weights[i].get(m, 0.0) if signed_pressure else max(0.0, weights[i].get(m, 0.0)))
                        * (1.0 if i == current or m in continuous[i] else discount)
                        for m, rate in rs.items()) for i, rs in enumerate(rates))
 
@@ -284,7 +288,7 @@ def select_phase(
             targets = {m for m in targets if oldest - (red_times or {}).get(m, 0.0) <= tolerance}
             candidates = [i for i in allowed if any(rates[i].get(m, 0.0) > 0 for m in targets)]
             return best_of(candidates, scores), scores
-    if red_times is not None and all((abs(pressure.get(m, 0.0)) if signed_pressure else pressure.get(m, 0.0)) <= tolerance for i in allowed for m in phases[i].service):
+    if red_times is not None and all((abs(weights[i].get(m, 0.0)) if signed_pressure else weights[i].get(m, 0.0)) <= tolerance for i in allowed for m in phases[i].service):
         ms = {m for i in allowed for m in phases[i].service}
         if any(not isfinite(red_times.get(m, 0.0)) or red_times.get(m, 0.0) < 0 for m in ms):
             raise ValueError('Invalid red duration')

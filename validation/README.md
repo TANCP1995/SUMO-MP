@@ -87,6 +87,22 @@ performance guarantee. See [closed-loop results](closed_loop.json).
 
 The release passed 87 unit tests and two targeted closed-loop test suites on the 28-intersection Lianyungang network. The suites covered inherited clearance durations, departure-based clearance, overlapping green permissions, G/g priority transitions, rolling VT-MP switching losses and legacy compatibility. Randomized clearance settings included yellow durations of 2-4 s and red-clearance durations of 0-2 s. Each run used a 600 s horizon and a 1 s simulation step. All nine duration combinations were exercised. The final eight-run suite reported no signal-audit mismatches, and all 20 legacy regression comparisons passed. Original benchmark inputs remained unchanged, as verified by SHA256 checks. These tests establish functional correctness for the tested scenarios, not real-world signal safety certification.
 
+## Validation of v1.0.5
+
+The turning-estimation implementation passed 108 unit tests and 3,010 independent
+offline arithmetic checks. Verification covered all five supported turning
+combinations, historical and instantaneous conditional rows, candidate-phase
+physical lane budgets, screened discharge intentions, pressure calculations,
+and phase selection. Two targeted 360 s Lianyungang closed-loop runs exercised
+fixed CV-MP with full observation and VT-CV-MP with subset observation. The
+independent audit reported no errors across 672 and 1,347 decisions,
+respectively; the frozen source and original scenario inputs were checked for
+integrity. Two additional full Lianyungang runs with seed 1 compared
+link-historical and movement-discharge under the same controller settings;
+both completed all 13,814 scheduled trips. These runs establish functionality
+for the tested configurations; they do not establish universal performance
+advantages or real-world safety certification.
+
 ## Scope
 
 Validation is for microscopic simulation with right-hand-traffic networks.

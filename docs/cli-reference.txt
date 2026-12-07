@@ -10,7 +10,9 @@ usage: sumo-mp [-h] [--version] [--config CONFIG] [--backend {traci,libsumo}]
                [--upstream-observation-length UPSTREAM_OBSERVATION_LENGTH]
                [--downstream-observation-length DOWNSTREAM_OBSERVATION_LENGTH]
                [--stop-speed STOP_SPEED] [--observation {all,subset}]
-               [--vehicle-type VEHICLE_TYPE] [--turning-window TURNING_WINDOW]
+               [--vehicle-type VEHICLE_TYPE] [--turning-model {link,movement}]
+               [--turning-mode {historical,instantaneous,discharge}]
+               [--turning-window TURNING_WINDOW]
                [--right-turn-mode {movement_separate,approach_aggregate}]
                [--timescale {fixed,variable}] [--interval INTERVAL]
                [--min-interval MIN_INTERVAL] [--max-interval MAX_INTERVAL]
@@ -136,6 +138,11 @@ Pressure and observation:
   --vehicle-type VEHICLE_TYPE
                         Exact observed SUMO vehicle type ID; repeat for
                         multiple types. (default: None)
+  --turning-model {link,movement}
+                        Turning probability structure. (default: link)
+  --turning-mode {historical,instantaneous,discharge}
+                        Turning estimator; discharge requires movement.
+                        (default: historical)
   --turning-window TURNING_WINDOW
                         Rolling turning-probability window in seconds.
                         (default: 300)
