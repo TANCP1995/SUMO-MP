@@ -124,7 +124,7 @@ def movement_states(
             k = (v.movement, v.vehicle_class)
             class_states[k] = class_states.get(k, 0.0) + value
     return w
-VEHICLE_WEIGHT_SCOPES = ('both', 'upstream')
+VEHICLE_WEIGHT_SCOPES = ('both', 'upstream', 'upstream-mean')
 
 
 def state_pair(
@@ -146,6 +146,8 @@ def state_pair(
     aggregation only if both its state function and priority multiplier agree.
     """
     method, length_weighted = normalize_pressure(method, length_weighted)
+    if vehicle_weight_scope == 'upstream-mean':
+        raise ValueError('upstream-mean needs a target-specific receiving state; use MPController or upstream_mean_state_pair')
     if vehicle_weight_scope not in VEHICLE_WEIGHT_SCOPES:
         raise ValueError('vehicle_weight_scope must be both or upstream')
     downstream_priority = vehicle_weight if vehicle_weight_scope == 'both' else None

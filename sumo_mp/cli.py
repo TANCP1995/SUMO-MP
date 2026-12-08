@@ -238,9 +238,9 @@ def main():
     )
     group.add_argument(
         '--vehicle-weight-scope',
-        choices=['both', 'upstream'],
+        choices=['both', 'upstream', 'upstream-mean'],
         default='both',
-        help='Apply passenger/priority weight to both pressure states or upstream only.',
+        help='Individual weights on both sides or upstream only; upstream-mean shares the eligible upstream mean on both sides.',
     )
     group.add_argument(
         '--vehicle-class-weights',
@@ -252,6 +252,16 @@ def main():
         type=json.loads,
         help='JSON mapping of exact vehicle type IDs to fallback passenger weights.',
     )
+    group.add_argument('--vehicle-fixed-class-weights', type=json.loads,
+                       help='JSON mapping of fixed class occupancy weights.')
+    group.add_argument('--vehicle-fixed-type-weights', type=json.loads,
+                       help='JSON mapping of fixed type occupancy weights.')
+    group.add_argument('--vehicle-minimum-class-weights', type=json.loads,
+                       help='JSON mapping of minimum class occupancy weights.')
+    group.add_argument('--vehicle-minimum-type-weights', type=json.loads,
+                       help='JSON mapping of minimum type occupancy weights.')
+    group.add_argument('--vehicle-unknown-weight', type=float, default=1.0,
+                       help='Fallback weight for vehicles with unknown occupancy and no type/class entry.')
     group.add_argument(
         '--zero-person-count-is-known',
         action='store_true',
@@ -401,6 +411,11 @@ def main():
         vehicle_class_weights=args.vehicle_class_weights,
         vehicle_type_weights=args.vehicle_type_weights,
         zero_person_count_is_known=args.zero_person_count_is_known,
+        vehicle_fixed_class_weights=args.vehicle_fixed_class_weights,
+        vehicle_fixed_type_weights=args.vehicle_fixed_type_weights,
+        vehicle_minimum_class_weights=args.vehicle_minimum_class_weights,
+        vehicle_minimum_type_weights=args.vehicle_minimum_type_weights,
+        vehicle_unknown_weight=args.vehicle_unknown_weight,
         transit_stop_aware=not args.no_transit_stop_aware,
         transit_stop_classes=args.transit_stop_class or ('bus', 'tram'),
         transit_eligibility=args.transit_eligibility,
