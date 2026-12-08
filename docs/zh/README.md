@@ -31,11 +31,27 @@ sumo-mp scenario.sumocfg --pressure pw --timescale variable
 sumo-mp scenario.sumocfg --pressure cv-mp --gui
 ```
 
-若 SUMO 不在 PATH 中，通过 `--binary <FILE>` 指定位置。例如 Windows：
+若 SUMO 既不在 PATH 中，也不在 `$SUMO_HOME/bin` 中，通过 `--binary <FILE>` 指定位置。例如 Windows：
 
 ```powershell
 sumo-mp scenario.sumocfg --binary "C:\Program Files (x86)\Eclipse\Sumo\bin\sumo.exe"
 ```
+
+单独的 `--` 之后的参数原样传给 SUMO，例如 SUMO 标准输出：
+
+```sh
+sumo-mp scenario.sumocfg --pressure cv-mp -- --tripinfo-output trips.xml --statistic-output stats.xml
+```
+
+### 运行摘要与错误提示
+
+启动 SUMO 之前，`sumo-mp` 会检查配置文件、SUMO 可执行文件、`--gui` 所需的图形显示，
+以及所选选项需要的可选 Python 软件包（`traci`、`libsumo`，VT-MP 需要 SciPy）。
+安装和配置错误以一行说明加修改建议的形式给出；`--traceback` 显示完整的 Python 调用栈。
+退出码：成功为 0，安装或配置错误为 2，运行中 SUMO 或控制器出错为 1。
+
+运行结束后输出一行摘要：受控信号灯数、决策次数、相位切换次数、仿真时间范围和实际耗时。
+若没有产生任何决策（例如需求在 `--control-start` 之前已结束），会给出警告。`--quiet` 关闭摘要。
 
 ### 压力计算方法
 
@@ -275,7 +291,8 @@ controller.run(control_start=900, control_end=4500)
 ```
 
 接入已有 TraCI 连接时，先调用 `initialize(traci)`，在每次 `traci.simulationStep()` 前调用 `update()`，
-结束时先调用 `close()` 再关闭 TraCI。不要让两个控制器同时写入同一信号灯。
+结束时先调用 `close()` 再关闭 TraCI。`summary()` 返回受控信号灯数、决策次数、相位切换次数和仿真时间范围。
+不要让两个控制器同时写入同一信号灯。
 在初始化时指定控制时段即可实现软交接。参见[示例](../../examples/README.md)。
 数据型 JSON 配置使用 `sumo-mp --config experiment.json` 执行。参数名与 Python API 一致，相对路径以 JSON 所在目录为基准。
 
@@ -291,12 +308,17 @@ controller.run(control_start=900, control_end=4500)
 | `--diagnostic control_window` | 交接事件（需要诊断目录） |
 
 可重复指定 `--diagnostic`；完整分组见 `sumo-mp --help`。[完整命令行参考](../cli-reference.txt)。
-不同实验请使用独立输出位置。SUMO 标准输出可在原 `.sumocfg` 或 Python `sumo_args` 中配置。
+不同实验请使用独立输出位置。SUMO 标准输出可在原 `.sumocfg`、命令行 `--` 之后或 Python `sumo_args` 中配置。
 
 ## 计算效率
 
 正式实验建议使用无界面模式。`--reader auto` 在本软件管理的 TraCI 连接上使用批量订阅，其他情况使用直接读取。
 仅在订阅由本软件管理时显式启用 `--reader subscription`。无需保存决策的 Python 实验可设置 `retain_records=False`。
+
+直接读取对每辆车、每个变量都需要一次 TraCI 往返通信。在约 5,300 辆车的 3 × 3 网格上，一小时 CV-MP 仿真
+使用直接读取耗时 480 s，使用订阅 67 s，使用 libsumo 27 s（纯 SUMO 为 5 s）。在自己的循环中调用
+`initialize(traci)` 和 `update()` 时，如果自己的代码不在同一连接上订阅车辆变量（对同一车辆的新订阅会替换原有订阅），
+并且不在 `simulationStep()` 与 `update()` 之间修改车辆，可传入 `reader_mode='subscription'`。
 按需开启详细诊断。libsumo 可避免 TraCI socket 往返通信，但应独立验证控制结果及运行效率。
 
 ## 适用范围与限制

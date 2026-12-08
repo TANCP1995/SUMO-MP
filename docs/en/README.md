@@ -38,11 +38,33 @@ sumo-mp scenario.sumocfg --pressure pw --timescale variable
 sumo-mp scenario.sumocfg --pressure cv-mp --gui
 ```
 
-If the SUMO binary is not on PATH, use `--binary <FILE>`. On Windows, for example:
+If the SUMO binary is neither on PATH nor in `$SUMO_HOME/bin`, use
+`--binary <FILE>`. On Windows, for example:
 
 ```powershell
 sumo-mp scenario.sumocfg --binary "C:\Program Files (x86)\Eclipse\Sumo\bin\sumo.exe"
 ```
+
+Arguments after a standalone `--` are passed to SUMO unchanged, for example
+standard SUMO outputs:
+
+```sh
+sumo-mp scenario.sumocfg --pressure cv-mp -- --tripinfo-output trips.xml --statistic-output stats.xml
+```
+
+### Run summary and errors
+
+Before SUMO starts, `sumo-mp` checks the configuration file, the SUMO
+executable, a display for `--gui`, and the optional Python packages that the
+selected options need (`traci`, `libsumo`, SciPy for VT-MP). Setup and
+configuration errors are reported in one line with a hint; `--traceback` shows
+the full Python traceback. Exit status is 0 on success, 2 for setup or
+configuration errors and 1 when SUMO or the controller fails during the run.
+
+After a run, one line reports the controlled traffic lights, decisions, phase
+changes, simulated time span and wall time. A warning follows when no decision
+was made, for example when the demand ends before `--control-start`. Use
+`--quiet` to suppress the summary.
 
 ### Pressure methods
 
@@ -359,7 +381,9 @@ controller.run(control_start=900, control_end=4500)
 
 To integrate with your existing TraCI connection, call `initialize(traci)` once,
 then `update()` before each `traci.simulationStep()`, and `close()` before
-closing TraCI. Do not have two controllers write to the same TLS. Use an
+closing TraCI. `summary()` returns the number of controlled traffic lights,
+decisions and phase changes and the simulated time span. Do not have two
+controllers write to the same TLS. Use an
 explicit control window at initialization to schedule handovers. See
 [examples](../../examples/README.md). For a portable data-only configuration,
 use `sumo-mp --config experiment.json`. The JSON uses Python parameter names;
@@ -378,14 +402,24 @@ relative paths are resolved relative to the JSON file.
 
 Repeat `--diagnostic` for selected groups. `sumo-mp --help` lists all groups.
 Use new output locations for separate experiments. Standard SUMO outputs can be
-configured in the original `.sumocfg` or through the Python `sumo_args` option.
+configured in the original `.sumocfg`, after `--` on the command line, or through
+the Python `sumo_args` option.
 
 ## Performance
 
 Run headless for experiments. `--reader auto` selects batched subscriptions when
 SUMO-MP owns a TraCI connection, otherwise direct getters; explicitly select
 `--reader subscription` only when the connection's subscription data is owned
-by SUMO-MP. For Python runs without stored decisions set `retain_records=False`.
+by SUMO-MP.
+
+Direct getters cost one TraCI round trip per vehicle and variable. On a 3 × 3
+grid with about 5,300 vehicles, a one-hour CV-MP run took 480 s with direct
+getters, 67 s with subscriptions and 27 s with libsumo (plain SUMO: 5 s). When
+you call `initialize(traci)` and `update()` from your own loop, pass
+`reader_mode='subscription'` if your code does not subscribe to vehicle
+variables on the same connection (a new subscription for a vehicle replaces
+the previous one) and does not change vehicles between `simulationStep()` and
+`update()`. For Python runs without stored decisions set `retain_records=False`.
 Enable detailed diagnostics only when needed. libsumo can avoid TraCI socket
 round trips, but verify behavioral equivalence and benchmark it separately.
 

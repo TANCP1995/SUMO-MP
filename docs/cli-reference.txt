@@ -63,7 +63,8 @@ usage: sumo-mp [-h] [--version] [--config CONFIG] [--backend {traci,libsumo}]
                [--diagnostic-start DIAGNOSTIC_START]
                [--diagnostic-end DIAGNOSTIC_END]
                [--diagnostic-every DIAGNOSTIC_EVERY]
-               [--diagnostic-uncompressed] [--profile [PROFILE]]
+               [--diagnostic-uncompressed] [--profile [PROFILE]] [--quiet]
+               [--traceback]
                [sumocfg]
 
 SUMO Max-Pressure traffic signal controller
@@ -345,3 +346,11 @@ Reports:
   --profile [PROFILE]   Write wall-clock timings and operation counts to JSON
                         (path when no argument is given: mp_profile.json).
                         (default: None)
+
+Command line:
+  --quiet               Do not print the run summary. (default: False)
+  --traceback           Show the full Python traceback for errors. (default:
+                        False)
+
+Arguments after a standalone -- are passed to SUMO unchanged, for example:
+sumo-mp scenario.sumocfg --pressure q -- --tripinfo-output trips.xml

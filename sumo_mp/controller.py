@@ -67,6 +67,19 @@ class Signal:
     direct: frozenset = frozenset()
 
 
+def tls_selection_error(available, requested):
+    """Explain why no valid traffic light selection was made."""
+    message = 'No valid traffic light IDs selected'
+    if not available:
+        return message + ': the network has no traffic lights'
+    shown = ', '.join(sorted(available)[:20]) + (', ...' if len(available) > 20 else '')
+    if requested is not None:
+        unknown = [tls for tls in requested if tls not in set(available)]
+        if unknown:
+            return f'{message}: unknown {", ".join(unknown)}; available ({len(available)}): {shown}'
+    return f'{message}; available ({len(available)}): {shown}'
+
+
 class MPController:
     """Max-Pressure controller for an existing SUMO scenario.
 
@@ -230,6 +243,7 @@ class MPController:
         self._run_metadata = None
         self.retain_records = bool(retain_records or log_path)
         self.decision_count = 0
+        self.phase_change_count = 0
         self.upstream_estimator = upstream_estimator
         self.downstream_estimator = downstream_estimator
         self.turning_estimator = turning_estimator
@@ -619,7 +633,7 @@ class MPController:
         available = tuple(api.trafficlight.getIDList())
         ids = available if self.tls_ids is None else tuple(self.tls_ids)
         if not ids or not set(ids) <= set(available):
-            raise ValueError('No valid traffic light IDs selected')
+            raise ValueError(tls_selection_error(available, self.tls_ids))
         if set(self.loss_by_tls) - set(ids) or (isinstance(
             self.selection_loss,
             Mapping
@@ -798,7 +812,9 @@ class MPController:
                 if self.initial_phase != 'first-green' or abs(now) > 1e-08 or api.vehicle.getIDList():
                     raise ValueError(
                         f'{tls}: start at an approved green phase, not a transition; '
-                        'first-green is only permitted in an empty simulation at t=0'
+                        'first-green is only permitted in an empty simulation at t=0. '
+                        'Use control_start (CLI: --control-start SECONDS) for a soft takeover '
+                        'from the native program'
                     )
                 current = states[0]
             self.signals[tls] = Signal(
@@ -1883,6 +1899,7 @@ class MPController:
             # in advance. The existing physical storage correction still applies.
             s.due = now + executed
             self.decision_count += 1
+            if switched: self.phase_change_count += 1
             if self._window_enabled:
                 entry = self.diagnostics['control_window']['tls'][tls]
                 entry['decisions'] += 1
@@ -2038,6 +2055,20 @@ class MPController:
             if native.status in ('waiting','active'):
                 self._window_event(tls,'window_incomplete',self._last_update_time,
                                    reason='simulation_or_controller_stopped_before_release')
+
+    def summary(self):
+        """Return counts for the current run: controlled signals, decisions and phase changes.
+
+        Times are simulation seconds; start_time is the initialization time and
+        end_time the last update. Values are None before initialize().
+        """
+        return {
+            'traffic_lights': len(self.signals),
+            'decisions': self.decision_count,
+            'phase_changes': self.phase_change_count,
+            'start_time': getattr(self, '_window_origin', None),
+            'end_time': self._last_update_time,
+        }
 
     def close(self, *, completed=True):
         """Finalize outputs; never closes caller's SUMO or forces a hard release.

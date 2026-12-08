@@ -1,6 +1,7 @@
 import argparse
 import json
 import sys
+import time
 
 from . import __version__
 from .weights import DEFAULT_VEHICLE_CLASSES
@@ -10,13 +11,21 @@ from .config import load_experiment_config
 from .core import METHODS, LEGACY_METHODS, normalize_pressure
 from .capacity import load_capacity_config
 from .network import LogicalNetworkBuilder, net_from_config
+from .preflight import explain, format_summary, preflight, require_file, split_sumo_args
+
+SUMO_ARGS_EPILOG = (
+    'Arguments after a standalone -- are passed to SUMO unchanged, for example: '
+    'sumo-mp scenario.sumocfg --pressure q -- --tripinfo-output trips.xml'
+)
 
 
-def main():
-    """Run the traffic signal controller using command-line options."""
+def build_parser():
+    """Return the sumo-mp argument parser."""
     parser = argparse.ArgumentParser(
+        prog='sumo-mp',
         description='SUMO Max-Pressure traffic signal controller',
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        epilog=SUMO_ARGS_EPILOG,
     )
     parser.add_argument('--version', action='version', version=f'SUMO-MP {__version__}')
     parser.add_argument('sumocfg', nargs='?', help='SUMO configuration file (.sumocfg).')
@@ -286,20 +295,69 @@ def main():
         help='Write wall-clock timings and operation counts to JSON (path when no argument is given: mp_profile.json).',
     )
 
-    args = parser.parse_args()
+    group = parser.add_argument_group('Command line')
+    group.add_argument('--quiet', action='store_true', help='Do not print the run summary.')
+    group.add_argument('--traceback', action='store_true', help='Show the full Python traceback for errors.')
+    return parser
+
+
+def main(argv=None):
+    """Run the traffic signal controller using command-line options."""
+    argv, sumo_args = split_sumo_args(sys.argv[1:] if argv is None else argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    started = time.perf_counter()
+    try:
+        controller = _run(parser, args, argv, sumo_args)
+    except KeyboardInterrupt:
+        print('sumo-mp: interrupted', file=sys.stderr)
+        sys.exit(130)
+    except Exception as exc:
+        _fail(exc, args.traceback, parser.prog)
+    if controller is not None and not args.quiet:
+        for line in format_summary(controller.summary(), time.perf_counter() - started):
+            print(line)
+
+
+def _fail(exc, show_traceback, prog):
+    """Print a one-line error with a hint; re-raise unexpected errors."""
+    explained = None if show_traceback else explain(exc)
+    if explained is None:
+        raise exc
+    message, hint, code = explained
+    print(f'{prog}: error: {message}', file=sys.stderr)
+    if hint:
+        print(f'{prog}: hint: {hint}', file=sys.stderr)
+    print(f'{prog}: run with --traceback for details', file=sys.stderr)
+    sys.exit(code)
+
+
+def _run(parser, args, argv, sumo_args):
     if args.config is not None:
-        raw=sys.argv[1:]
-        if not (len(raw)==2 and raw[0]=='--config' or len(raw)==1 and raw[0].startswith('--config=')):
+        rest = [a for a in argv if a not in ('--quiet', '--traceback')]
+        if not (len(rest)==2 and rest[0]=='--config' or len(rest)==1 and rest[0].startswith('--config=')):
             parser.error('--config must be used alone; put parameters in the JSON file')
+        require_file(args.config, 'Experiment configuration')
         try:
             kw,run=load_experiment_config(args.config)
             kw.setdefault('retain_records',bool(kw.get('log_path')))
+        except (ValueError,TypeError,OSError) as exc:
+            parser.error(str(exc))
+        binary = preflight(sumocfg=kw['sumocfg'], backend=kw.get('backend', 'traci'), binary=kw.get('binary', 'sumo'),
+                           gui=run.get('gui', False), timescale=kw.get('timescale', 'fixed'), net_file=kw.get('net_file'))
+        if binary != kw.get('binary', 'sumo'):
+            kw['binary'] = binary
+        try:
             controller=MPController(**kw)
         except (ValueError,TypeError,OSError) as exc:
             parser.error(str(exc))
+        if sumo_args:
+            run['sumo_args'] = [*run.get('sumo_args', ()), *sumo_args]
         controller.run(**run)
-        return
+        return controller
     if args.sumocfg is None: parser.error('sumocfg or --config is required')
+    binary = preflight(sumocfg=args.sumocfg, backend=args.backend, binary=args.binary, gui=args.gui,
+                       timescale=args.timescale, net_file=args.net_file)
     try:
         pressure, length_weighted = normalize_pressure(args.pressure, args.length_weighted)
     except (ValueError, TypeError) as exc:
@@ -315,7 +373,7 @@ def main():
                             tls_ids=None if args.diagnostic_tls is None else tuple(args.diagnostic_tls), start=args.diagnostic_start,
                             end=args.diagnostic_end,every=args.diagnostic_every,compress=not args.diagnostic_uncompressed)
                           if args.diagnostic else None)
-    MPController(
+    controller = MPController(
         args.sumocfg,
         pressure=pressure,
         length_weighted=length_weighted,
@@ -380,7 +438,7 @@ def main():
         tls_ids=args.tls,
         initial_phase=args.initial_phase,
         backend=args.backend,
-        binary=args.binary,
+        binary=binary,
         seed=args.seed,
         log_path=args.log,
         capacity_report=args.capacity_report,
@@ -394,12 +452,16 @@ def main():
         reader_mode=args.reader,
         profile_path=args.profile,
         **capacity
-    ).run(end_time=args.end_time, gui=args.gui, gui_delay=args.gui_delay, control_start=args.control_start, control_end=args.control_end)
+    )
+    controller.run(end_time=args.end_time, sumo_args=sumo_args, gui=args.gui, gui_delay=args.gui_delay,
+                   control_start=args.control_start, control_end=args.control_end)
+    return controller
 
 
-def topology_main():
+def topology_main(argv=None):
     """Inspect a SUMO network and write its logical topology without starting a simulation."""
     parser = argparse.ArgumentParser(
+        prog='sumo-mp-topology',
         description='Build and inspect logical topology without starting SUMO',
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -416,8 +478,18 @@ def topology_main():
     parser.add_argument('--short-signal-lane-warning-length', type=float, default=5.0)
     parser.add_argument('--approach-limit', type=float, default=180.0, help='Maximum approach trace length in metres.')
     parser.add_argument('--bypass-limit', type=float, default=300.0, help='Maximum bypass path length in metres.')
-    args = parser.parse_args()
+    parser.add_argument('--traceback', action='store_true', help='Show the full Python traceback for errors.')
+    args = parser.parse_args(argv)
+    try:
+        _topology(args)
+    except Exception as exc:
+        _fail(exc, args.traceback, parser.prog)
+
+
+def _topology(args):
+    require_file(args.network, 'Network or configuration')
     path = net_from_config(args.network) if args.network.endswith('.sumocfg') else args.network
+    require_file(path, 'Network file')
     n = LogicalNetworkBuilder(
         path,
         vehicle_classes=args.vehicle_class or DEFAULT_VEHICLE_CLASSES,

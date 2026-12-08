@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+- Check the configuration file, SUMO executable, display and optional Python packages before SUMO starts; report setup and configuration errors in one line with a hint (`--traceback` for the full traceback). Exit status 2 for setup/configuration errors, 1 for failures during the run.
+- Find SUMO in `$SUMO_HOME/bin` when it is not on PATH.
+- Pass arguments after a standalone `--` to SUMO, for example `-- --tripinfo-output trips.xml`; with `--config` they are appended to `run.sumo_args`.
+- Print a one-line run summary (controlled signals, decisions, phase changes, simulated time, wall time) and warn when no decision was made; `--quiet` suppresses it. `MPController.summary()` returns the same counts.
+- Name unknown `--tls` IDs and list the available ones; suggest `--control-start` when a native program does not start in an approved green.
+- `examples/external_traci.py` uses batched subscriptions; the performance notes compare readers and backends.
+- Control decisions and signal commands are unchanged.
+
 ## [1.0.5]
 
 - Add optional link and movement turning structures with historical and instantaneous estimates.
