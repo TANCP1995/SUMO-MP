@@ -11,6 +11,8 @@ from pathlib import Path
 
 from .core import Phase, movement_states, normalize_pressure, VEHICLE_WEIGHT_SCOPES, state_pair, select_phase, downstream_state, transition_state, continuous_movements
 from .observe import Observer
+from .transit_eligibility import TransitPolicy
+from types import MappingProxyType
 from .turning import (validate_turning, instantaneous_links, instantaneous_pairs,
                       conditional_rows, movement_receiving, discharge_rows)
 from .observation_region import ObservationRegions, observation_lengths
@@ -182,6 +184,13 @@ class MPController:
         # Legacy keyword aliases, retained for existing scripts.
         cv_penetration=None,
         storage_cv_penetration=None,
+        # Explicit opt-in; None preserves the v1.0.5 path.
+        transit_eligibility=None,
+        transit_distance_mode=None,
+        transit_max_distance=None,
+        transit_distance_factor=1.0,
+        transit_departure_lead_time=0.0,
+        transit_lookahead_seconds=None,
     ):
         # Capture original constructor parameters only for an explicitly requested manifest.
         supplied = dict(locals()) if isinstance(diagnostic_options,DiagnosticOptions) and 'manifest' in diagnostic_options.groups else None
@@ -374,6 +383,11 @@ class MPController:
             raise TypeError('vehicle_types and tls_ids must be collections, not strings')
         self.sumocfg, self.pressure, self.timescale = (sumocfg, pressure, timescale)
         self.decision_interval, self.kappa = (decision_interval, kappa)
+        self.transit_policy = TransitPolicy.optional(
+            transit_eligibility, transit_distance_mode, transit_max_distance,
+            transit_distance_factor, transit_departure_lead_time, transit_lookahead_seconds,
+            decision_interval)
+        self.transit_eligibility_snapshot = MappingProxyType({})
         self.loss = effective_loss(
             yellow_time,
             all_red_time,
@@ -1456,6 +1470,14 @@ class MPController:
         clipped = bool(self.regions and self.regions.active)
         u_vehicles = self.regions.project(vehicles, self.observer.previous, now, 'upstream') if clipped else vehicles
         d_vehicles = self.regions.project(vehicles, self.observer.previous, now, 'downstream') if clipped else vehicles
+        # New eligibility is an upstream-only pressure projection. Do not edit
+        # the physical observations, legacy downstream beta or visit clocks.
+        if self.transit_policy is not None:
+            decisions = self.transit_policy.snapshot(
+                api, vehicles, now, self.network, self.signals, self.transit_stop_classes,
+                self.types, stop_aware=self.transit_stop_aware)
+            self.transit_eligibility_snapshot = MappingProxyType(decisions)
+            u_vehicles = self.transit_policy.project(u_vehicles, decisions)
         # Context construction is opt-in. The reader has already filtered vehicle types;
         # filter again at the public boundary to protect against custom observers.
         ctx = None
@@ -1467,7 +1489,7 @@ class MPController:
                 readonly(self.observer.offered(now,self.step,cv=self.observation=='subset')),
                 readonly(self.observer.offered_by_class(now,self.step,cv=self.observation=='subset')),
                 readonly(self.observer.turns(known,{v.movement for v in sample})),
-                tuple(v for v in u_vehicles if self.types is None or v.type_id in self.types) if clipped else None,
+                tuple(v for v in u_vehicles if self.types is None or v.type_id in self.types) if clipped or self.transit_policy is not None else None,
                 tuple(v for v in d_vehicles if self.types is None or v.type_id in self.types) if clipped else None,
                 readonly(self.regions.lengths(self.network, 'upstream')) if clipped else None,
                 readonly(self.regions.lengths(self.network, 'downstream')) if clipped else None)
@@ -1483,7 +1505,7 @@ class MPController:
                     resolve_target=self.service_model=='effective')
         class_u = {} if any((self._restricted.get(tls) for tls, s in due)) else None
         with self.profile.measure('state_aggregation'):
-            if not clipped and self.upstream_estimator is None and self.downstream_estimator is None:
+            if self.transit_policy is None and not clipped and self.upstream_estimator is None and self.downstream_estimator is None:
                 u, d = state_pair(
                     vehicles, self.pressure, self.types, self.stop_speed,
                     length_weighted=self.length_weighted,

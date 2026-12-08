@@ -268,6 +268,18 @@ def main():
         help='Vehicle class subject to platform-stop eligibility; repeat for multiple classes (default: bus, tram).',
     )
 
+    group.add_argument('--transit-eligibility', choices=['after-stop'],
+                       help='Opt into upstream transit eligibility; default distance is decision-horizon.')
+    group.add_argument('--transit-distance-mode', choices=['none','fixed','decision-horizon'],
+                       help='Opt into transit distance gating; none disables distance.')
+    group.add_argument('--transit-max-distance', type=float, help='Fixed distance threshold in metres.')
+    group.add_argument('--transit-distance-factor', type=float, default=1.0,
+                       help='Multiplier of lane speed times transit lookahead.')
+    group.add_argument('--transit-departure-lead-time', type=float, default=0.0,
+                       help='Optional estimated seconds before final relevant platform departure.')
+    group.add_argument('--transit-lookahead-seconds', type=float,
+                       help='Fixed transit lookahead seconds; defaults to nominal decision interval, also for VT.')
+
     group = parser.add_argument_group('Reports')
     group.add_argument('--topology-report', help='Write the logical network as JSON to this path.')
     group.add_argument('--capacity-report', help='Write lane, movement and vehicle-class service CSV reports.')
@@ -391,6 +403,12 @@ def main():
         zero_person_count_is_known=args.zero_person_count_is_known,
         transit_stop_aware=not args.no_transit_stop_aware,
         transit_stop_classes=args.transit_stop_class or ('bus', 'tram'),
+        transit_eligibility=args.transit_eligibility,
+        transit_distance_mode=args.transit_distance_mode,
+        transit_max_distance=args.transit_max_distance,
+        transit_distance_factor=args.transit_distance_factor,
+        transit_departure_lead_time=args.transit_departure_lead_time,
+        transit_lookahead_seconds=args.transit_lookahead_seconds,
         reader_mode=args.reader,
         profile_path=args.profile,
         **capacity
