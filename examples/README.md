@@ -21,8 +21,9 @@ keyword arguments to `MPController`. The default remains `link` / `historical`.
 
 ## Generated scenarios / 生成的测试场景
 
-`scenarios.py` and `demo.py` need only SUMO (netconvert, netgenerate) and no
-scenario files. Every network, signal program and demand file is generated.
+`scenarios.py` and `demo.py` need only SUMO (netconvert, netgenerate; included
+with `pip install "sumo-mp[sumo]"`) and no scenario files. Every network,
+signal program and demand file is generated.
 
 | Scenario | Signals | Features |
 |---|---:|---|

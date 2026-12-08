@@ -9,16 +9,29 @@ libsumo. Existing route files, vehicle dynamics and network XML are not changed.
 
 ## Installation
 
-Requirements: Python >=3.10, SUMO installed separately, a matching TraCI or
-libsumo Python interface. SciPy is required for VT-MP. Install the supplied
-wheel:
+Requirements: Python >=3.10, SUMO, and a matching TraCI or libsumo Python
+interface. SciPy is required for VT-MP. Install from PyPI, either together with
+SUMO itself (the `eclipse-sumo` package) or with TraCI only for an existing
+SUMO installation:
 
 ```sh
-python -m pip install "sumo_mp-1.0.5-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo-mp[sumo,vt]"     # SUMO-MP, SUMO and TraCI
+python -m pip install "sumo-mp[traci,vt]"    # existing SUMO installation
 python -m sumo_mp --version
 ```
 
-Use the existing environment with `--no-deps` if the required dependencies are
+| Extra | Installs | Use when |
+|---|---|---|
+| `traci` | TraCI client | SUMO is installed separately |
+| `sumo` | `eclipse-sumo` and TraCI | No SUMO installation yet, or a reproducible environment |
+| `libsumo` | libsumo | Faster in-process backend (`--backend libsumo`) |
+| `vt` | SciPy | Variable decision intervals (VT-MP) |
+
+The development version installs with
+`python -m pip install "sumo-mp[traci,vt] @ git+https://github.com/TANCP1995/SUMO-MP.git"`;
+wheels are also attached to each
+[GitHub release](https://github.com/TANCP1995/SUMO-MP/releases). Use the
+existing environment with `--no-deps` if the required dependencies are
 already present. The closed-loop validation environment used SUMO/TraCI
 1.26.0 and Python 3.12.7. See [validation](../../validation/README.md) for
 test coverage. The SUMO executable is not included in the wheel.
