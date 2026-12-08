@@ -1231,7 +1231,7 @@ class MPController:
         s.deployed_state = state
         self.profile.count('signal_state_writes')
         if self.sink.enabled('signals'):
-            self.sink.emit('signals', {'state':state,'served':tuple(served)},time=now,tls=tls)
+            self.sink.emit('signals', {'state':state,'served':tuple(sorted(served))},time=now,tls=tls)
         for m in s.movements:
             if m in served:
                 s.red_since[m] = None
