@@ -272,8 +272,15 @@ Topology and service capacity:
                         Disable receiving-space component of effective
                         service. (default: False)
   --feedback-recovery-intervals FEEDBACK_RECOVERY_INTERVALS
+                        Decisions after which an observed discharge rate is
+                        fully forgotten; recovery to nominal is linear.
+                        (default: 2)
   --feedback-min-green FEEDBACK_MIN_GREEN
+                        Minimum green seconds in a decision window for a valid
+                        discharge-feedback sample. (default: 3.0)
   --feedback-min-waiting-cv FEEDBACK_MIN_WAITING_CV
+                        Subset observation: minimum stopped sampled vehicles
+                        at both ends of a feedback window. (default: 2)
   --head-observation {auto,none,all,subset}
                         Head component of effective/head-adjusted scoring:
                         auto follows observation; none disables head only;

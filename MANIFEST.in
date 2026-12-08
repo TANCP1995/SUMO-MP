@@ -1,5 +1,5 @@
 include LICENSE AUTHORS.md .zenodo.json README.md CHANGELOG.md CITATION.cff CONTRIBUTING.md MANIFEST.in .gitignore
-recursive-include docs *.md *.txt
+recursive-include docs *.md *.txt *.py
 recursive-include examples *.py *.md *.json
 recursive-include tests test_*.py
 recursive-include validation *.md *.json *.txt

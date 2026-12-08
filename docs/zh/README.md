@@ -295,6 +295,7 @@ controller.run(control_start=900, control_end=4500)
 不要让两个控制器同时写入同一信号灯。
 在初始化时指定控制时段即可实现软交接。参见[示例](../../examples/README.md)。
 数据型 JSON 配置使用 `sumo-mp --config experiment.json` 执行。参数名与 Python API 一致，相对路径以 JSON 所在目录为基准。
+[Python API 参考（英文）](../en/api.md)列出全部构造参数及其默认值和对应命令行选项、方法和扩展接口。
 
 ## 输出
 

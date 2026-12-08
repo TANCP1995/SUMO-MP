@@ -225,9 +225,12 @@ def build_parser():
     group.add_argument('--service-model', choices=('auto','nominal','head-adjusted','effective'), default='auto', help='Auto: Q/Halt-Q nominal; PW/CV-MP effective. Explicit modes support ablations.')
     group.add_argument('--no-discharge-feedback', action='store_true', help='Disable observed-discharge component of effective service.')
     group.add_argument('--no-receiving-correction', action='store_true', help='Disable receiving-space component of effective service.')
-    group.add_argument('--feedback-recovery-intervals', type=int, default=2)
-    group.add_argument('--feedback-min-green', type=float, default=3.)
-    group.add_argument('--feedback-min-waiting-cv', type=int, default=2)
+    group.add_argument('--feedback-recovery-intervals', type=int, default=2,
+                       help='Decisions after which an observed discharge rate is fully forgotten; recovery to nominal is linear.')
+    group.add_argument('--feedback-min-green', type=float, default=3.,
+                       help='Minimum green seconds in a decision window for a valid discharge-feedback sample.')
+    group.add_argument('--feedback-min-waiting-cv', type=int, default=2,
+                       help='Subset observation: minimum stopped sampled vehicles at both ends of a feedback window.')
     group.add_argument('--head-observation', choices=('auto', 'none', 'all', 'subset', 'cv'), metavar='{auto,none,all,subset}', default='auto',
                        help='Head component of effective/head-adjusted scoring: auto follows observation; none disables head only; subset uses credible stopped selected vehicles.')
     group.add_argument('--head-distance', type=float, default=3.0, help='Maximum observed vehicle front-to-stop-line distance for credible head observation (m).')

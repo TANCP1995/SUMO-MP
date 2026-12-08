@@ -387,7 +387,9 @@ controllers write to the same TLS. Use an
 explicit control window at initialization to schedule handovers. See
 [examples](../../examples/README.md). For a portable data-only configuration,
 use `sumo-mp --config experiment.json`. The JSON uses Python parameter names;
-relative paths are resolved relative to the JSON file.
+relative paths are resolved relative to the JSON file. The
+[Python API reference](api.md) lists every constructor parameter with its
+default and CLI option, the methods, and the extension contracts.
 
 ## Output
 

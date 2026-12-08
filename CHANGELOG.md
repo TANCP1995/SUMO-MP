@@ -8,6 +8,7 @@
 - Print a one-line run summary (controlled signals, decisions, phase changes, simulated time, wall time) and warn when no decision was made; `--quiet` suppresses it. `MPController.summary()` returns the same counts.
 - Name unknown `--tls` IDs and list the available ones; suggest `--control-start` when a native program does not start in an approved green.
 - `examples/external_traci.py` uses batched subscriptions; the performance notes compare readers and backends.
+- Add the generated [Python API reference](docs/en/api.md) (`docs/api_reference.py`) covering every `MPController` parameter, method and extension context; describe the discharge-feedback options in `--help`.
 - Signal diagnostics list served movements in sorted order, so `signals.jsonl` is identical across runs; previously the order depended on Python's hash seed.
 - Control decisions and signal commands are unchanged.
 
