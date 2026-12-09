@@ -11,6 +11,8 @@ from pathlib import Path
 
 from .core import Phase, movement_states, normalize_pressure, VEHICLE_WEIGHT_SCOPES, state_pair, select_phase, downstream_state, transition_state, continuous_movements
 from .observe import Observer
+from .transit_eligibility import TransitPolicy
+from types import MappingProxyType
 from .turning import (validate_turning, instantaneous_links, instantaneous_pairs,
                       conditional_rows, movement_receiving, discharge_rows)
 from .observation_region import ObservationRegions, observation_lengths
@@ -26,7 +28,7 @@ from .timing import (
     planned_grid_bounds,
 )
 from .capacity import ConflictIndex, MovementCapacityModel
-from .weights import PassengerWeights, DEFAULT_VEHICLE_CLASSES
+from .weights import PassengerWeights, DEFAULT_VEHICLE_CLASSES, movement_mean_weights, upstream_mean_state_pair
 from .permissions import PermissionLoad, ReceivingPool, effective_service, permission_storage_interval
 from .network import canonical_class, _PERMISSION_CLASSES
 from .simulation import simulation_command
@@ -195,6 +197,18 @@ class MPController:
         # Legacy keyword aliases, retained for existing scripts.
         cv_penetration=None,
         storage_cv_penetration=None,
+        # Explicit opt-in; None preserves the v1.0.5 path.
+        transit_eligibility=None,
+        transit_distance_mode=None,
+        transit_max_distance=None,
+        transit_distance_factor=1.0,
+        transit_departure_lead_time=0.0,
+        transit_lookahead_seconds=None,
+        vehicle_fixed_class_weights=None,
+        vehicle_fixed_type_weights=None,
+        vehicle_minimum_class_weights=None,
+        vehicle_minimum_type_weights=None,
+        vehicle_unknown_weight=1.0,
     ):
         # Capture original constructor parameters only for an explicitly requested manifest.
         supplied = dict(locals()) if isinstance(diagnostic_options,DiagnosticOptions) and 'manifest' in diagnostic_options.groups else None
@@ -299,17 +313,29 @@ class MPController:
         if vehicle_weight is not None and (not callable(vehicle_weight)):
             raise TypeError('vehicle_weight must be callable')
         if vehicle_weight_scope not in VEHICLE_WEIGHT_SCOPES:
-            raise ValueError('vehicle_weight_scope must be both or upstream')
+            raise ValueError('vehicle_weight_scope must be both, upstream or upstream-mean')
         self.vehicle_weight_scope = vehicle_weight_scope
         self.vehicle_weighting = vehicle_weighting
         self.transit_stop_aware = transit_stop_aware
         if isinstance(transit_stop_classes, str):
             raise TypeError('transit_stop_classes must be a collection')
         self.transit_stop_classes = tuple(transit_stop_classes)
+        # Explicit new occupancy options must not be silently ignored by a custom callback.
+        new_occupancy_options = (any(x is not None for x in (
+            vehicle_fixed_class_weights, vehicle_fixed_type_weights,
+            vehicle_minimum_class_weights, vehicle_minimum_type_weights))
+            or vehicle_unknown_weight != 1.0)
+        if new_occupancy_options and (vehicle_weighting != 'passengers' or vehicle_weight is not None):
+            raise ValueError('New occupancy options require built-in passenger weighting without a custom vehicle_weight')
         model = PassengerWeights(
             vehicle_class_weights,
             vehicle_type_weights,
-            zero_person_count_is_known=zero_person_count_is_known
+            zero_person_count_is_known=zero_person_count_is_known,
+            fixed_by_class=vehicle_fixed_class_weights,
+            fixed_by_type=vehicle_fixed_type_weights,
+            minimum_by_class=vehicle_minimum_class_weights,
+            minimum_by_type=vehicle_minimum_type_weights,
+            unknown_weight=vehicle_unknown_weight
         )
         self.vehicle_weight = (
             vehicle_weight if vehicle_weight is not None else model if vehicle_weighting == 'passengers' else None
@@ -319,6 +345,11 @@ class MPController:
             and (vehicle_class_weights is not None or vehicle_type_weights is not None or zero_person_count_is_known)
         ):
             raise ValueError('Enable passenger weighting to use passenger fallback options')
+        if self.vehicle_weight_scope == 'upstream-mean':
+            if self.vehicle_weight is None:
+                raise ValueError('upstream-mean requires passenger weighting or a custom vehicle_weight')
+            if any(f is not None for f in (upstream_estimator, downstream_estimator, pressure_model)):
+                raise ValueError('upstream-mean requires built-in state aggregation and pressure; custom per-vehicle state functions remain supported')
         if right_turn_mode not in ('movement_separate', 'approach_aggregate'):
             raise ValueError('Invalid right_turn_mode')
         self.topology, self.net_file, self.vehicle_classes = (topology, net_file, vehicle_classes)
@@ -388,6 +419,11 @@ class MPController:
             raise TypeError('vehicle_types and tls_ids must be collections, not strings')
         self.sumocfg, self.pressure, self.timescale = (sumocfg, pressure, timescale)
         self.decision_interval, self.kappa = (decision_interval, kappa)
+        self.transit_policy = TransitPolicy.optional(
+            transit_eligibility, transit_distance_mode, transit_max_distance,
+            transit_distance_factor, transit_departure_lead_time, transit_lookahead_seconds,
+            decision_interval)
+        self.transit_eligibility_snapshot = MappingProxyType({})
         self.loss = effective_loss(
             yellow_time,
             all_red_time,
@@ -1472,6 +1508,14 @@ class MPController:
         clipped = bool(self.regions and self.regions.active)
         u_vehicles = self.regions.project(vehicles, self.observer.previous, now, 'upstream') if clipped else vehicles
         d_vehicles = self.regions.project(vehicles, self.observer.previous, now, 'downstream') if clipped else vehicles
+        # New eligibility is an upstream-only pressure projection. Do not edit
+        # the physical observations, legacy downstream beta or visit clocks.
+        if self.transit_policy is not None:
+            decisions = self.transit_policy.snapshot(
+                api, vehicles, now, self.network, self.signals, self.transit_stop_classes,
+                self.types, stop_aware=self.transit_stop_aware)
+            self.transit_eligibility_snapshot = MappingProxyType(decisions)
+            u_vehicles = self.transit_policy.project(u_vehicles, decisions)
         # Context construction is opt-in. The reader has already filtered vehicle types;
         # filter again at the public boundary to protect against custom observers.
         ctx = None
@@ -1483,7 +1527,7 @@ class MPController:
                 readonly(self.observer.offered(now,self.step,cv=self.observation=='subset')),
                 readonly(self.observer.offered_by_class(now,self.step,cv=self.observation=='subset')),
                 readonly(self.observer.turns(known,{v.movement for v in sample})),
-                tuple(v for v in u_vehicles if self.types is None or v.type_id in self.types) if clipped else None,
+                tuple(v for v in u_vehicles if self.types is None or v.type_id in self.types) if clipped or self.transit_policy is not None else None,
                 tuple(v for v in d_vehicles if self.types is None or v.type_id in self.types) if clipped else None,
                 readonly(self.regions.lengths(self.network, 'upstream')) if clipped else None,
                 readonly(self.regions.lengths(self.network, 'downstream')) if clipped else None)
@@ -1497,14 +1541,20 @@ class MPController:
                 heads = self._head_service.read(api, [tls for tls,_ in due], vehicle_reader=self.observer.reader,
                     mode=self.head_observation, cv_types=self.sample_types or (), distance=self.head_distance, stop_speed=self.stop_speed,
                     resolve_target=self.service_model=='effective')
+        mean_scope = self.vehicle_weight_scope == 'upstream-mean'
+        # Compute the common upstream mean on the exact eligible, projected
+        # upstream sample. Pool aliased movements before averaging vehicles.
+        means = (movement_mean_weights(u_vehicles, self.vehicle_weight, self.types,
+                                       aliases=self.pressure_alias) if mean_scope else None)
+        individual_weight = None if mean_scope else self.vehicle_weight
         class_u = {} if any((self._restricted.get(tls) for tls, s in due)) else None
         with self.profile.measure('state_aggregation'):
-            if not clipped and self.upstream_estimator is None and self.downstream_estimator is None:
+            if self.transit_policy is None and not clipped and self.upstream_estimator is None and self.downstream_estimator is None:
                 u, d = state_pair(
                     vehicles, self.pressure, self.types, self.stop_speed,
                     length_weighted=self.length_weighted,
                     upstream_weight=self.upstream_weight, downstream_weight=self.downstream_weight,
-                    vehicle_weight=self.vehicle_weight, vehicle_weight_scope=self.vehicle_weight_scope,
+                    vehicle_weight=individual_weight, vehicle_weight_scope='both' if mean_scope else self.vehicle_weight_scope,
                     upstream_by_class=class_u
                 )
             else:
@@ -1512,10 +1562,10 @@ class MPController:
                 # execute the corresponding built-in/custom per-vehicle weights.
                 u = {} if self.upstream_estimator is not None else movement_states(
                     u_vehicles,self.pressure,self.types,self.stop_speed,length_weighted=self.length_weighted,
-                    weight=self.upstream_weight,vehicle_weight=self.vehicle_weight,class_states=class_u)
+                    weight=self.upstream_weight,vehicle_weight=individual_weight,class_states=class_u)
                 d = {} if self.downstream_estimator is not None else movement_states(
                     d_vehicles,self.pressure,self.types,self.stop_speed,side='downstream',length_weighted=self.length_weighted,
-                    weight=self.downstream_weight,vehicle_weight=self.vehicle_weight if self.vehicle_weight_scope=='both' else None)
+                    weight=self.downstream_weight,vehicle_weight=individual_weight if self.vehicle_weight_scope=='both' else None)
         if self.upstream_estimator is not None:
             u, replacement_classes = validate_movement_estimate(self.upstream_estimator(ctx),name='upstream_estimator',allowed=ctx.movements,require_classes=class_u is not None)
             if class_u is not None: class_u = replacement_classes
@@ -1665,13 +1715,21 @@ class MPController:
             else:
                 timing = fixed_interval(self.decision_interval, self.step)
             ms = self._service_movements[tls]
-            pc = (PressureContext(ctx,tls,frozenset(ms),readonly(u),readonly(d),readonly(turns),readonly(downstream),
+            # The same receiving link can have different upstream means. Keep
+            # shared D raw, then construct both effective states for this movement.
+            effective_u = u
+            effective_recv = receiving_by_movement
+            if mean_scope:
+                recv = (receiving_by_movement if receiving_by_movement is not None
+                        else {m:downstream.get(m[1],0.) for m in ms})
+                effective_u, effective_recv = upstream_mean_state_pair(u,recv,means,ms)
+            pc = (PressureContext(ctx,tls,frozenset(ms),readonly(effective_u),readonly(d),readonly(turns),readonly(downstream),
                                   readonly({m:readonly(row) for m,row in turn_rows.items()}) if turn_rows is not None else None,
-                                  readonly(receiving_by_movement) if receiving_by_movement is not None else None)
+                                  readonly(effective_recv) if effective_recv is not None else None)
                   if self.pressure_model is not None or self.service_estimator is not None or self.service_modifiers or self.phase_filters else None)
             with self.profile.measure('pressure_calculation'):
                 w = (validate_values(self.pressure_model(pc),name='pressure_model',allowed=ms,signed=True)
-                     if self.pressure_model is not None else {m: max(0.0, u.get(m, 0.0) - (receiving_by_movement.get(m, 0.0) if receiving_by_movement is not None else downstream.get(m[1], 0.0))) for m in ms})
+                     if self.pressure_model is not None else {m: max(0.0, effective_u.get(m, 0.0) - (effective_recv.get(m, 0.0) if effective_recv is not None else downstream.get(m[1], 0.0))) for m in ms})
             for m in ms & self.pressure_alias.keys():
                 w[m] = 0.0
             red_times = {m: 0.0 if s.red_since[m] is None else max(0.0, now - s.red_since[m]) for m in ms}
@@ -1753,7 +1811,9 @@ class MPController:
                             self._lane_service.lengths, self.jam_density, self.stop_speed, self.observation=='subset',
                             horizon=interval,allowed_classes=eligible)
                         receiving = movement_receiving(rows,d,raw_upstream,self.pressure_alias)
-                        result.append({m: max(0., u.get(m,0.)-receiving.get(m,0.)) for m in ms})
+                        candidate_u, candidate_recv = (upstream_mean_state_pair(u,receiving,means,ms)
+                                                        if mean_scope else (u,receiving))
+                        result.append({m: max(0., candidate_u.get(m,0.)-candidate_recv.get(m,0.)) for m in ms})
                         details.append({'interval':interval,'mass':trace,'allocations':allocations})
                         candidate_rows.append({m:rows[m] for m in ms if m in rows})
                     return result, details, candidate_rows
@@ -1976,6 +2036,13 @@ class MPController:
                     if turn_rows is not None:
                         recv = receiving_by_movement if discharge_candidate_rows is None else movement_receiving(discharge_candidate_rows[chosen],d,raw_upstream,self.pressure_alias)
                         state_trace['movement_receiving'] = {m:recv.get(m,0.) for m in ms}
+                    if mean_scope:
+                        recv = (effective_recv if discharge_candidate_rows is None else
+                                upstream_mean_state_pair(u,recv,means,ms)[1])
+                        state_trace.update(upstream={m:effective_u.get(m,0.) for m in ms},
+                            upstream_unweighted={m:u.get(m,0.) for m in ms},
+                            upstream_mean_vehicle_weight={m:means.get(m,0.) for m in ms},
+                            movement_receiving={m:recv.get(m,0.) for m in ms})
                     self.sink.emit('states',state_trace,time=now,tls=tls)
                 if self.sink.accepts('turns',now,tls):
                     turn_trace = {'ratios':{m:r for m,r in turns.items() if m[0] in {a[1] for a in ms}}}

@@ -189,7 +189,18 @@ The caller must not independently write the same controlled signal.
 | `zero_person_count_is_known` | `False` | `--zero-person-count-is-known` | Treat reported zero onboard persons as genuine zero weight. |
 | `transit_stop_aware` | `True` | `--no-transit-stop-aware` (sets `False`) | Include transit vehicles before they complete scheduled platform stops on the current link. |
 | `transit_stop_classes` | `('bus', 'tram')` | `--transit-stop-class` | Vehicle class subject to platform-stop eligibility; repeat for multiple classes (default: bus, tram). |
-| `vehicle_weight_scope` | `'both'` | `--vehicle-weight-scope` | Apply passenger/priority weight to both pressure states or upstream only. |
+| `vehicle_weight_scope` | `'both'` | `--vehicle-weight-scope` | Individual weights on both sides or upstream only; upstream-mean shares the eligible upstream mean on both sides. |
+| `transit_eligibility` | `None` | `--transit-eligibility` | Opt into upstream transit eligibility; default distance is decision-horizon. |
+| `transit_distance_mode` | `None` | `--transit-distance-mode` | Opt into transit distance gating; none disables distance. |
+| `transit_max_distance` | `None` | `--transit-max-distance` | Fixed distance threshold in metres. |
+| `transit_distance_factor` | `1.0` | `--transit-distance-factor` | Multiplier of lane speed times transit lookahead. |
+| `transit_departure_lead_time` | `0.0` | `--transit-departure-lead-time` | Optional estimated seconds before final relevant platform departure. |
+| `transit_lookahead_seconds` | `None` | `--transit-lookahead-seconds` | Fixed transit lookahead seconds; defaults to nominal decision interval, also for VT. |
+| `vehicle_fixed_class_weights` | `None` | `--vehicle-fixed-class-weights` | JSON mapping of fixed class occupancy weights. |
+| `vehicle_fixed_type_weights` | `None` | `--vehicle-fixed-type-weights` | JSON mapping of fixed type occupancy weights. |
+| `vehicle_minimum_class_weights` | `None` | `--vehicle-minimum-class-weights` | JSON mapping of minimum class occupancy weights. |
+| `vehicle_minimum_type_weights` | `None` | `--vehicle-minimum-type-weights` | JSON mapping of minimum type occupancy weights. |
+| `vehicle_unknown_weight` | `1.0` | `--vehicle-unknown-weight` | Fallback weight for vehicles with unknown occupancy and no type/class entry. |
 
 ### Reports
 
@@ -369,11 +380,15 @@ Compile logical roads and movements from a SUMO network without editing it.
 
 ### `GreenLimits(minimum: float, maximum: float | None = None)`
 
-### `PassengerWeights(class_weights=None, type_weights=None, *, zero_person_count_is_known=False)`
+### `PassengerWeights(class_weights=None, type_weights=None, *, zero_person_count_is_known=False, fixed_by_class=None, fixed_by_type=None, minimum_by_class=None, minimum_by_type=None, unknown_weight=1.0)`
 
-Use measured positive onboard persons, or configurable class/type fallback.
+Use fixed overrides, measured occupancy, or configurable fallback and floor.
 
 SUMO personNumber defaults to zero. By default zero means unknown; set
 zero_person_count_is_known=True only when actual empty vehicles are modeled.
-Type and class mappings are fallbacks, not overrides of measured occupancy.
+Type entries take precedence over class entries within each tier. Fixed
+overrides are exact and bypass the minimum. Otherwise measured occupancy
+(including an explicitly known zero) precedes type/class/unknown fallback,
+and the configured type/class minimum applies to that result.
+Existing class_weights/type_weights are still fallback maps, never fixed.
 A separate custom callback may override all these rules.

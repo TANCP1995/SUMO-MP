@@ -12,7 +12,7 @@ SUMO-MP 是面向 SUMO 微观仿真的 Max-Pressure 信号控制 Python 软件�
 VT-MP 使用 SciPy 的线性规划求解器。安装提供的 Wheel：
 
 ```sh
-python -m pip install "sumo_mp-1.0.5-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.6-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -172,7 +172,7 @@ sumo-mp scenario.sumocfg --control-start 900 --control-end 4500
 | `--turning-mode {historical,instantaneous,discharge}` | 转向比估计模式 | historical |
 | `--sample-penetration <FLOAT>` | 已知且具有代表性的样本比例 (0, 1] | 未设置 |
 | `--vehicle-weighting <TYPE>` | `none` 不加权或 `passengers` 人数加权 | `none` |
-| `--vehicle-weight-scope <TYPE>` | `both` 上下游或 `upstream` 仅上游 | `both` |
+| `--vehicle-weight-scope <TYPE>` | `both` 上下游、`upstream` 仅上游或 `upstream-mean` 共享上游平均权重 | `both` |
 
 ```sh
 sumo-mp scenario.sumocfg --pressure cv-mp --observation subset --vehicle-type CV
@@ -181,8 +181,40 @@ sumo-mp scenario.sumocfg --vehicle-weighting passengers --vehicle-weight-scope u
 
 车辆类型 ID 由 SUMO 需求文件定义。部分观测的 VT-MP 默认只能使用样本到达流率；
 如已知代表性渗透率，或提供自定义到达估计器，则可估计全体到达流率。
-人数权重优先使用正的车载人数，否则使用车辆类型/类别的备用权重（默认小汽车 1、公交 15、有轨电车 30）。
-权重作用于压力，不改变物理服务率及储车空间。默认考虑公交计划停站。
+人数权重默认优先采用正的车载人数，否则采用精确车辆类型或车辆类别的备用权重（默认小汽车 1、公交 15、有轨电车 30，未知类别 1）。固定权重优先于所有其他值；无固定值时，依次使用有效实测人数、备用权重，再应用可选的最小权重。同一级别内，精确类型优先于类别。`zero_person_count_is_known=True`（或 `--zero-person-count-is-known`）可将报告的零人数作为真实观测。
+
+| 新增 CLI 参数 | 含义 |
+|---|---|
+| `--vehicle-fixed-class-weights`、`--vehicle-fixed-type-weights` | 类别/类型固定权重，JSON 映射 |
+| `--vehicle-minimum-class-weights`、`--vehicle-minimum-type-weights` | 非固定权重的下限，JSON 映射 |
+| `--vehicle-unknown-weight` | 无类型或类别映射时的备用权重，默认 1 |
+
+`both` 在上下游分别采用单车权重；`upstream` 仅上游采用单车权重；`upstream-mean` 将目标 movement 的有效上游观测车辆权重取算术平均，同一个均值用于该 movement 的上游状态与下游状态。没有有效上游样本时，两侧有效状态为零。共享的原始下游状态不变；合并 movement 时先汇集车辆再计算平均值。Python 可通过 `vehicle_weight` 提供单车权重；新增固定、最小和未知权重参数只适用于内置乘客权重模型。`upstream-mean` 支持单车状态自定义函数，不与自定义整体状态估计器或压力模型组合。
+
+### 公交参与机制与优先控制
+
+默认保留原有停站感知行为。设置 `--transit-eligibility after-stop`（Python 为 `transit_eligibility="after-stop"`）启用新上游参与机制。新机制默认同时检查停站条件、下一信号灯及转向匹配关系和距离限制，距离阈值为车道限速 × 前视时间 × 距离系数。距离限制开启时，缺失或不匹配的下一信号灯不能满足条件。公交停站不重置逻辑路段累计行程时间，也不扣除停站时间；不修改物理车辆数、服务率、到达率和储车空间。下游保留原停站判定。未启用新策略的旧配置不会增加距离限制。
+
+| 参数 | 含义 / 新机制内部默认值 |
+|---|---|
+| `--transit-distance-mode` | `decision-horizon`（默认）、`fixed`、`none` |
+| `--transit-max-distance` | 固定阈值（m），单独指定时自动采用 fixed |
+| `--transit-distance-factor` | 正距离系数，默认 1 |
+| `--transit-lookahead-seconds` | 默认名义决策间隔，VT 也使用名义间隔 |
+| `--transit-departure-lead-time` | 可选的提前参与时间，默认 0 s |
+| `--no-transit-stop-aware` | 关闭原有停站感知 |
+
+提前参与依据可观测的剩余停站时间及相关最后一个站点，仅表示预测而非保证。Python 可传入 `transit_eligibility(ctx)`，通过只读 `TransitContext` 返回最终上游参与系数 0/1。
+
+| 配置 | `pressure` | `length_weighted` | `vehicle_weight_scope` | 公交参与配置 |
+|---|---|---|---|---|
+| OCC 型 | `q` | `True` | `upstream-mean` | `transit_stop_aware=False` |
+| eOCC 型 | `q` | `True` | `upstream-mean` | `transit_stop_aware=True`、`transit_eligibility="after-stop"` |
+| Transit-MP | `cv-mp` | `False` | `upstream` | `transit_stop_aware=True`、`transit_eligibility="after-stop"` |
+
+三种配置均启用 `vehicle_weighting="passengers"`。OCC/eOCC 使用本软件已有长度归一化和非负压力，并非逐项复刻原论文。部分观测时使用 `observation="subset"` 和场景中确切的联网车辆及公交 `vehicle_types`；本版不包含 mTransit-MP 的状态修正，也不推断未观测车辆状态。
+
+参见[车辆权重](../passenger_weights_phase2.md)、[公交参与机制](../transit_eligibility_phase1.md)和[配置示例](../../examples/README.md)。
 
 ### 转向比例估计
 

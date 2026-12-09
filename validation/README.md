@@ -103,6 +103,40 @@ both completed all 13,814 scheduled trips. These runs establish functionality
 for the tested configurations; they do not establish universal performance
 advantages or real-world safety certification.
 
+## Validation of v1.0.6
+
+The validated algorithm snapshot is commit `fa35937ff2d6e76ece4267df6d2cbe471e8b0589`.
+The release changes only the version identifier and documentation/metadata
+relative to this snapshot. Final integration tests use SUMO 1.26.0, direct
+TraCI, seed 1 and independent source snapshots.
+
+| Scenario | Signal controllers | Runs passed | Checks | Failures |
+|---|---:|---:|---:|---:|
+| Amsterdam | 3 | 26/26 | 727,105 | 0 |
+| Lianyungang | 28 | 17/17 | 741,530 | 0 |
+| Qinzhou | 45 | 17/17 | 1,652,042 | 0 |
+| 5 × 5 | 25 | 17/17 | 690,398 | 0 |
+| Total | 101 | 77/77 | 3,811,075 | 0 |
+
+The 26 Amsterdam runs include eight old/new configuration pairs, eight new
+feature combinations and two additional configuration-interface runs. The
+three additional networks include 18 old/new pairs and 15 feature runs.
+All 28 old/new and interface comparisons passed. These checks cover separate
+and approach-aggregated states, target-specific upstream mean weights,
+phase-specific movement discharge, transit stop/distance eligibility, and
+fixed/variable intervals under full and partial observation. Original source
+and input hashes remained unchanged. Legacy comparisons used 600-second
+runs, new feature runs used up to 1,800 seconds in Amsterdam and 1,200 seconds
+in the other networks. Non-Amsterdam transit demand was a deterministic
+synthetic overlay for functional coverage, not calibrated bus operations.
+Subset VT tests used sample arrivals; direct TraCI access restrictions were
+verified but subscription and libsumo were not tested in this increment.
+
+These are short functional and numerical regression tests, not full-demand
+performance comparisons, theoretical stability proofs or safety certification.
+See [v1.0.6 integration evidence](v106_integration.json) for the frozen hashes
+and aggregate results. No third-party scenario files are redistributed.
+
 ## Scope
 
 Validation is for microscopic simulation with right-hand-traffic networks.

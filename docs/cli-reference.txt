@@ -50,11 +50,22 @@ usage: sumo-mp [-h] [--version] [--config CONFIG] [--backend {traci,libsumo}]
                [--capacity-config CAPACITY_CONFIG]
                [--saturation-flow SATURATION_FLOW]
                [--vehicle-weighting {none,passengers}]
-               [--vehicle-weight-scope {both,upstream}]
+               [--vehicle-weight-scope {both,upstream,upstream-mean}]
                [--vehicle-class-weights VEHICLE_CLASS_WEIGHTS]
                [--vehicle-type-weights VEHICLE_TYPE_WEIGHTS]
+               [--vehicle-fixed-class-weights VEHICLE_FIXED_CLASS_WEIGHTS]
+               [--vehicle-fixed-type-weights VEHICLE_FIXED_TYPE_WEIGHTS]
+               [--vehicle-minimum-class-weights VEHICLE_MINIMUM_CLASS_WEIGHTS]
+               [--vehicle-minimum-type-weights VEHICLE_MINIMUM_TYPE_WEIGHTS]
+               [--vehicle-unknown-weight VEHICLE_UNKNOWN_WEIGHT]
                [--zero-person-count-is-known] [--no-transit-stop-aware]
                [--transit-stop-class TRANSIT_STOP_CLASS]
+               [--transit-eligibility {after-stop}]
+               [--transit-distance-mode {none,fixed,decision-horizon}]
+               [--transit-max-distance TRANSIT_MAX_DISTANCE]
+               [--transit-distance-factor TRANSIT_DISTANCE_FACTOR]
+               [--transit-departure-lead-time TRANSIT_DEPARTURE_LEAD_TIME]
+               [--transit-lookahead-seconds TRANSIT_LOOKAHEAD_SECONDS]
                [--topology-report TOPOLOGY_REPORT]
                [--capacity-report CAPACITY_REPORT] [--log LOG]
                [--diagnostics-dir DIAGNOSTICS_DIR]
@@ -300,15 +311,31 @@ Passenger and transit weighting:
   --vehicle-weighting {none,passengers}
                         Unweighted pressure or passenger-weighted pressure.
                         (default: none)
-  --vehicle-weight-scope {both,upstream}
-                        Apply passenger/priority weight to both pressure
-                        states or upstream only. (default: both)
+  --vehicle-weight-scope {both,upstream,upstream-mean}
+                        Individual weights on both sides or upstream only;
+                        upstream-mean shares the eligible upstream mean on
+                        both sides. (default: both)
   --vehicle-class-weights VEHICLE_CLASS_WEIGHTS
                         JSON mapping of vehicle classes to fallback passenger
                         weights. (default: None)
   --vehicle-type-weights VEHICLE_TYPE_WEIGHTS
                         JSON mapping of exact vehicle type IDs to fallback
                         passenger weights. (default: None)
+  --vehicle-fixed-class-weights VEHICLE_FIXED_CLASS_WEIGHTS
+                        JSON mapping of fixed class occupancy weights.
+                        (default: None)
+  --vehicle-fixed-type-weights VEHICLE_FIXED_TYPE_WEIGHTS
+                        JSON mapping of fixed type occupancy weights.
+                        (default: None)
+  --vehicle-minimum-class-weights VEHICLE_MINIMUM_CLASS_WEIGHTS
+                        JSON mapping of minimum class occupancy weights.
+                        (default: None)
+  --vehicle-minimum-type-weights VEHICLE_MINIMUM_TYPE_WEIGHTS
+                        JSON mapping of minimum type occupancy weights.
+                        (default: None)
+  --vehicle-unknown-weight VEHICLE_UNKNOWN_WEIGHT
+                        Fallback weight for vehicles with unknown occupancy
+                        and no type/class entry. (default: 1.0)
   --zero-person-count-is-known
                         Treat reported zero onboard persons as genuine zero
                         weight. (default: False)
@@ -320,6 +347,23 @@ Passenger and transit weighting:
                         Vehicle class subject to platform-stop eligibility;
                         repeat for multiple classes (default: bus, tram).
                         (default: None)
+  --transit-eligibility {after-stop}
+                        Opt into upstream transit eligibility; default
+                        distance is decision-horizon. (default: None)
+  --transit-distance-mode {none,fixed,decision-horizon}
+                        Opt into transit distance gating; none disables
+                        distance. (default: None)
+  --transit-max-distance TRANSIT_MAX_DISTANCE
+                        Fixed distance threshold in metres. (default: None)
+  --transit-distance-factor TRANSIT_DISTANCE_FACTOR
+                        Multiplier of lane speed times transit lookahead.
+                        (default: 1.0)
+  --transit-departure-lead-time TRANSIT_DEPARTURE_LEAD_TIME
+                        Optional estimated seconds before final relevant
+                        platform departure. (default: 0.0)
+  --transit-lookahead-seconds TRANSIT_LOOKAHEAD_SECONDS
+                        Fixed transit lookahead seconds; defaults to nominal
+                        decision interval, also for VT. (default: None)
 
 Reports:
   --topology-report TOPOLOGY_REPORT

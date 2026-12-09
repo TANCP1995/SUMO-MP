@@ -1,0 +1,24 @@
+{
+  "controller": {
+    "sumocfg": "scenario.sumocfg",
+    "pressure": "cv-mp",
+    "length_weighted": false,
+    "vehicle_weighting": "passengers",
+    "vehicle_weight_scope": "upstream",
+    "transit_stop_aware": true,
+    "vehicle_class_weights": {
+      "bus": 1,
+      "tram": 1
+    },
+    "zero_person_count_is_known": true,
+    "vehicle_fixed_class_weights": {
+      "passenger": 2
+    },
+    "vehicle_minimum_class_weights": {
+      "bus": 20,
+      "tram": 20
+    },
+    "transit_eligibility": "after-stop"
+  },
+  "run": {}
+}

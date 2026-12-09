@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sumo-mp"
-version = "1.0.5"
+version = "1.0.6"
 license = "EPL-2.0"
 license-files = ["LICENSE"]
 description = "Max-Pressure traffic signal control for SUMO"
