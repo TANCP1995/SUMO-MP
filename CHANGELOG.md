@@ -10,7 +10,12 @@
 - `examples/external_traci.py` uses batched subscriptions; the performance notes compare readers and backends.
 - Add the generated [Python API reference](docs/en/api.md) (`docs/api_reference.py`) covering every `MPController` parameter, method and extension context; describe the discharge-feedback options in `--help`.
 - Signal diagnostics list served movements in sorted order, so `signals.jsonl` is identical across runs; previously the order depended on Python's hash seed.
-- Control decisions and signal commands are unchanged.
+- Transit eligibility fixes (#5):
+  - callbacks may return numpy booleans and integers;
+  - an explicit `transit_distance_factor` or `transit_departure_lead_time` opts into the policy even when it equals 1.0 or 0.0, as documented; omitted options keep the original path;
+  - `TransitPolicy(max_distance=...)` implies fixed distance mode;
+  - a warning names transit options that have no effect in the chosen mode.
+- Control decisions and signal commands are unchanged when these options are omitted.
 
 ## [1.0.6]
 

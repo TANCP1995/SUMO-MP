@@ -356,11 +356,13 @@ Passenger and transit weighting:
   --transit-max-distance TRANSIT_MAX_DISTANCE
                         Fixed distance threshold in metres. (default: None)
   --transit-distance-factor TRANSIT_DISTANCE_FACTOR
-                        Multiplier of lane speed times transit lookahead.
-                        (default: 1.0)
+                        Multiplier of lane speed times transit lookahead; 1 if
+                        omitted. Giving it opts into transit eligibility.
+                        (default: None)
   --transit-departure-lead-time TRANSIT_DEPARTURE_LEAD_TIME
                         Optional estimated seconds before final relevant
-                        platform departure. (default: 0.0)
+                        platform departure; 0 if omitted. Giving it opts into
+                        transit eligibility. (default: None)
   --transit-lookahead-seconds TRANSIT_LOOKAHEAD_SECONDS
                         Fixed transit lookahead seconds; defaults to nominal
                         decision interval, also for VT. (default: None)

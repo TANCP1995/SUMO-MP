@@ -91,10 +91,19 @@ class _RemainingGate(TransitStopGate):
 
 
 class TransitPolicy:
-    def __init__(self, eligibility='after-stop', *, distance_mode='decision-horizon', max_distance=None,
+    """Upstream transit eligibility policy.
+
+    MPController builds this from its transit_* options and passes its nominal
+    decision_interval as lookahead_seconds. Used directly, the lookahead
+    defaults to 10 s. distance_mode defaults to fixed when max_distance is
+    given and to decision-horizon otherwise.
+    """
+    def __init__(self, eligibility='after-stop', *, distance_mode=None, max_distance=None,
                  distance_factor=1.0, departure_lead_time=0.0, lookahead_seconds=10.0):
         if eligibility != 'after-stop' and not callable(eligibility):
             raise ValueError('transit_eligibility must be after-stop or a callable returning beta (0/1)')
+        if distance_mode is None:
+            distance_mode = 'fixed' if max_distance is not None else 'decision-horizon'
         if distance_mode not in MODES:
             raise ValueError('transit_distance_mode must be none, fixed or decision-horizon')
         if distance_mode == 'fixed' and max_distance is None:
@@ -110,12 +119,14 @@ class TransitPolicy:
 
     @classmethod
     def optional(cls, eligibility, distance_mode, max_distance, factor, lead, lookahead, nominal_interval):
-        # None is the compatibility sentinel: the original controller path is untouched.
-        if eligibility is None and distance_mode is None and max_distance is None and factor == 1.0 and lead == 0.0 and lookahead is None:
+        # None means "not given" and keeps the original controller path untouched. Any explicit
+        # value, including the defaults 1.0 and 0.0, activates the policy.
+        if all(x is None for x in (eligibility, distance_mode, max_distance, factor, lead, lookahead)):
             return None
         return cls('after-stop' if eligibility is None else eligibility,
-                   distance_mode=('fixed' if max_distance is not None else 'decision-horizon') if distance_mode is None else distance_mode,
-                   max_distance=max_distance, distance_factor=factor, departure_lead_time=lead,
+                   distance_mode=distance_mode, max_distance=max_distance,
+                   distance_factor=1.0 if factor is None else factor,
+                   departure_lead_time=0.0 if lead is None else lead,
                    lookahead_seconds=nominal_interval if lookahead is None else lookahead)
 
     def _lead(self, api, v, now, network, stops, bits, lane):
@@ -197,7 +208,12 @@ class TransitPolicy:
                              self.lookahead, limit, distance_ok, bool(v.pressure_eligible), None if bits is None else bool(bits & 1 and bits & 16),
                              stops, remaining, stop_ok, default_beta)
         beta = self.eligibility(ctx) if custom else default_beta
-        if not isinstance(beta, (bool, int, float)) or beta not in (0, 1):
+        # Check the value, not the type: numpy bools and integers are valid results.
+        try:
+            valid = not isinstance(beta, (str, bytes)) and beta in (0, 1)
+        except (TypeError, ValueError):
+            valid = False
+        if not valid:
             raise ValueError(f'transit_eligibility must return 0 or 1 for {vid}')
         return TransitDecision(ctx, bool(beta))
 

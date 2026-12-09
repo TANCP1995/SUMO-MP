@@ -69,6 +69,22 @@ class Signal:
     direct: frozenset = frozenset()
 
 
+def _warn_ignored_transit_options(policy, factor, lookahead, stop_aware):
+    """Warn about explicit transit options that cannot change the result."""
+    if policy is None:
+        return
+    if policy.distance_mode != 'decision-horizon':
+        ignored = [name for name, value in (('transit_distance_factor', factor),
+                   ('transit_lookahead_seconds', None if callable(policy.eligibility) else lookahead))
+                   if value is not None]
+        if ignored:
+            warnings.warn(f"{' and '.join(ignored)} has no effect with transit distance mode "
+                          f"'{policy.distance_mode}'", UserWarning, stacklevel=3)
+    if policy.departure_lead_time > 0 and not stop_aware:
+        warnings.warn('transit_departure_lead_time has no effect with transit_stop_aware=False',
+                      UserWarning, stacklevel=3)
+
+
 def tls_selection_error(available, requested):
     """Explain why no valid traffic light selection was made."""
     message = 'No valid traffic light IDs selected'
@@ -201,8 +217,8 @@ class MPController:
         transit_eligibility=None,
         transit_distance_mode=None,
         transit_max_distance=None,
-        transit_distance_factor=1.0,
-        transit_departure_lead_time=0.0,
+        transit_distance_factor=None,
+        transit_departure_lead_time=None,
         transit_lookahead_seconds=None,
         vehicle_fixed_class_weights=None,
         vehicle_fixed_type_weights=None,
@@ -423,6 +439,8 @@ class MPController:
             transit_eligibility, transit_distance_mode, transit_max_distance,
             transit_distance_factor, transit_departure_lead_time, transit_lookahead_seconds,
             decision_interval)
+        _warn_ignored_transit_options(self.transit_policy, transit_distance_factor,
+                                      transit_lookahead_seconds, transit_stop_aware)
         self.transit_eligibility_snapshot = MappingProxyType({})
         self.loss = effective_loss(
             yellow_time,

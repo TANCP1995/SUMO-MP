@@ -48,7 +48,10 @@ class TransitPolicyTest(unittest.TestCase):
         return (policy or TransitPolicy()).evaluate(self.api, self.v if v is None else v, 100., self.network, TARGET)
 
     def test_opt_in_and_default(self):
-        self.assertIsNone(TransitPolicy.optional(None,None,None,1.,0.,None,10.))
+        self.assertIsNone(TransitPolicy.optional(None,None,None,None,None,None,10.))
+        # Explicit default values are explicit options and activate the policy (#5).
+        self.assertIsNotNone(TransitPolicy.optional(None,None,None,1.,None,None,10.))
+        self.assertIsNotNone(TransitPolicy.optional(None,None,None,None,0.,None,10.))
         p = TransitPolicy.optional('after-stop',None,None,1.,0.,None,15.)
         self.assertEqual(p.distance_mode,'decision-horizon')
         self.assertEqual(p.lookahead,15.)
@@ -66,7 +69,7 @@ class TransitPolicyTest(unittest.TestCase):
         self.vehicle.tls = [('TLS',2,151.,'r')]
         self.assertFalse(self.evaluate(TransitPolicy(distance_mode='fixed',max_distance=150.)).beta)
         self.assertTrue(self.evaluate(TransitPolicy(distance_mode='none')).beta)
-        p=TransitPolicy.optional(None,None,150.,1.,0.,None,10.)
+        p=TransitPolicy.optional(None,None,150.,None,None,None,10.)
         self.assertEqual(p.distance_mode,'fixed')
 
     def test_unknown_or_wrong_tls_index(self):

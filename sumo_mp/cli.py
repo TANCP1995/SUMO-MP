@@ -295,10 +295,10 @@ def build_parser():
     group.add_argument('--transit-distance-mode', choices=['none','fixed','decision-horizon'],
                        help='Opt into transit distance gating; none disables distance.')
     group.add_argument('--transit-max-distance', type=float, help='Fixed distance threshold in metres.')
-    group.add_argument('--transit-distance-factor', type=float, default=1.0,
-                       help='Multiplier of lane speed times transit lookahead.')
-    group.add_argument('--transit-departure-lead-time', type=float, default=0.0,
-                       help='Optional estimated seconds before final relevant platform departure.')
+    group.add_argument('--transit-distance-factor', type=float,
+                       help='Multiplier of lane speed times transit lookahead; 1 if omitted. Giving it opts into transit eligibility.')
+    group.add_argument('--transit-departure-lead-time', type=float,
+                       help='Optional estimated seconds before final relevant platform departure; 0 if omitted. Giving it opts into transit eligibility.')
     group.add_argument('--transit-lookahead-seconds', type=float,
                        help='Fixed transit lookahead seconds; defaults to nominal decision interval, also for VT.')
 

@@ -193,8 +193,8 @@ The caller must not independently write the same controlled signal.
 | `transit_eligibility` | `None` | `--transit-eligibility` | Opt into upstream transit eligibility; default distance is decision-horizon. |
 | `transit_distance_mode` | `None` | `--transit-distance-mode` | Opt into transit distance gating; none disables distance. |
 | `transit_max_distance` | `None` | `--transit-max-distance` | Fixed distance threshold in metres. |
-| `transit_distance_factor` | `1.0` | `--transit-distance-factor` | Multiplier of lane speed times transit lookahead. |
-| `transit_departure_lead_time` | `0.0` | `--transit-departure-lead-time` | Optional estimated seconds before final relevant platform departure. |
+| `transit_distance_factor` | `None` | `--transit-distance-factor` | Multiplier of lane speed times transit lookahead; 1 if omitted. Giving it opts into transit eligibility. |
+| `transit_departure_lead_time` | `None` | `--transit-departure-lead-time` | Optional estimated seconds before final relevant platform departure; 0 if omitted. Giving it opts into transit eligibility. |
 | `transit_lookahead_seconds` | `None` | `--transit-lookahead-seconds` | Fixed transit lookahead seconds; defaults to nominal decision interval, also for VT. |
 | `vehicle_fixed_class_weights` | `None` | `--vehicle-fixed-class-weights` | JSON mapping of fixed class occupancy weights. |
 | `vehicle_fixed_type_weights` | `None` | `--vehicle-fixed-type-weights` | JSON mapping of fixed type occupancy weights. |
