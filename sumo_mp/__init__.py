@@ -8,12 +8,14 @@ from .capacity import MovementCapacityModel, DEFAULT_FACTORS, load_capacity_conf
 from .weights import PassengerWeights, DEFAULT_CLASS_WEIGHTS, DEFAULT_VEHICLE_CLASSES
 from .extensions import ObservationContext, MovementEstimate, PressureContext, ServiceContext, ArrivalContext, PhaseContext, SignalStatus
 from .green import GreenLimits
+from .transit_eligibility import TransitContext, TransitStop, TransitDecision, TransitPolicy
 from .diagnostics import DiagnosticOptions
 from .config import load_experiment_config
-__version__ = '1.0.5'
+__version__ = '1.0.6'
 __author__ = 'Chaopeng Tan'
 __all__ = [
     'METHODS',
+    'TransitContext', 'TransitStop', 'TransitDecision', 'TransitPolicy',
     'PassengerWeights',
     'DEFAULT_CLASS_WEIGHTS',
     'DEFAULT_VEHICLE_CLASSES',

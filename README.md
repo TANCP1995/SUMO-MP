@@ -12,7 +12,8 @@ SUMO-MP is a separate Python package; it does not modify SUMO itself.
 - Q-MP, PW-MP and CV-MP with fixed or variable decision intervals (VT-MP).
 - Automatic construction of logical links and movements from SUMO networks.
 - Configurable and independent upstream/downstream pressure observation lengths.
-- Full or partial vehicle observation, vehicle weighting and configurable service rates.
+- Full or partial vehicle observation, generalized vehicle weighting and configurable service rates.
+- Passenger-weighted OCC/eOCC-style pressure and Transit-MP configurations, including optional upstream transit eligibility and distance gating.
 - Link- or movement-based turning estimates, including candidate-phase discharge screening.
 - Selected traffic lights and optional control windows with soft handovers.
 - TraCI and libsumo interfaces, decision logs and topology diagnostics.
@@ -50,12 +51,16 @@ python examples/scenarios.py corridor --demand medium --output corridor_results
 sumo-mp corridor_results/corridor.sumocfg --pressure cv-mp
 ```
 
+For the v1.0.6 transit additions, see the [vehicle weighting](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/passenger_weights_phase2.md) and [transit eligibility](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/transit_eligibility_phase1.md) guides. The default control behavior is unchanged; the new eligibility policy is opt-in. OCC/eOCC examples use SUMO-MP's existing length normalization and nonnegative pressure, not an exact reproduction of all original paper settings.
+
 ## Usage
 
 ```sh
 sumo-mp scenario.sumocfg --pressure cv-mp --interval 15
 sumo-mp scenario.sumocfg --pressure cv-mp --timescale variable
 sumo-mp scenario.sumocfg --pressure cv-mp --turning-model movement --turning-mode discharge
+sumo-mp scenario.sumocfg --pressure q --length-weighted --vehicle-weighting passengers --vehicle-weight-scope upstream-mean --no-transit-stop-aware
+sumo-mp scenario.sumocfg --pressure cv-mp --vehicle-weighting passengers --vehicle-weight-scope upstream --transit-eligibility after-stop
 sumo-mp scenario.sumocfg --control-start 900 --control-end 4500
 sumo-mp-topology scenario.sumocfg --output topology.json
 ```
@@ -68,6 +73,7 @@ if SUMO is not on PATH and `--gui` for visualization with TraCI.
 - [User guide (English)](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/README.md) | [用户指南（中文）](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/zh/README.md)
 - [Command-line reference](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/cli-reference.txt) (`sumo-mp --help`)
 - [Service model details](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/service-model.md) | [服务率模型（中文）](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/zh/service-model.md)
+- [Vehicle weighting](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/passenger_weights_phase2.md) | [Transit eligibility](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/transit_eligibility_phase1.md)
 - [Python and JSON examples](https://github.com/TANCP1995/SUMO-MP/blob/main/examples/README.md)
 - [Software validation](https://github.com/TANCP1995/SUMO-MP/blob/main/validation/README.md)
 - [Changes](https://github.com/TANCP1995/SUMO-MP/blob/main/CHANGELOG.md) | [Contributing](https://github.com/TANCP1995/SUMO-MP/blob/main/CONTRIBUTING.md)
@@ -78,7 +84,7 @@ If you use SUMO-MP in your research, please cite the software version and the re
 
 ### Software Citation
 
-Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.5). Zenodo. [DOI: 10.5281/zenodo.24954834](https://doi.org/10.5281/zenodo.24954834).
+Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.6). Zenodo. [DOI: 10.5281/zenodo.25003889](https://doi.org/10.5281/zenodo.25003889).
 
 Concept DOI (all versions): [10.5281/zenodo.24838006](https://doi.org/10.5281/zenodo.24838006).
 

@@ -238,9 +238,9 @@ def main():
     )
     group.add_argument(
         '--vehicle-weight-scope',
-        choices=['both', 'upstream'],
+        choices=['both', 'upstream', 'upstream-mean'],
         default='both',
-        help='Apply passenger/priority weight to both pressure states or upstream only.',
+        help='Individual weights on both sides or upstream only; upstream-mean shares the eligible upstream mean on both sides.',
     )
     group.add_argument(
         '--vehicle-class-weights',
@@ -252,6 +252,16 @@ def main():
         type=json.loads,
         help='JSON mapping of exact vehicle type IDs to fallback passenger weights.',
     )
+    group.add_argument('--vehicle-fixed-class-weights', type=json.loads,
+                       help='JSON mapping of fixed class occupancy weights.')
+    group.add_argument('--vehicle-fixed-type-weights', type=json.loads,
+                       help='JSON mapping of fixed type occupancy weights.')
+    group.add_argument('--vehicle-minimum-class-weights', type=json.loads,
+                       help='JSON mapping of minimum class occupancy weights.')
+    group.add_argument('--vehicle-minimum-type-weights', type=json.loads,
+                       help='JSON mapping of minimum type occupancy weights.')
+    group.add_argument('--vehicle-unknown-weight', type=float, default=1.0,
+                       help='Fallback weight for vehicles with unknown occupancy and no type/class entry.')
     group.add_argument(
         '--zero-person-count-is-known',
         action='store_true',
@@ -267,6 +277,18 @@ def main():
         action='append',
         help='Vehicle class subject to platform-stop eligibility; repeat for multiple classes (default: bus, tram).',
     )
+
+    group.add_argument('--transit-eligibility', choices=['after-stop'],
+                       help='Opt into upstream transit eligibility; default distance is decision-horizon.')
+    group.add_argument('--transit-distance-mode', choices=['none','fixed','decision-horizon'],
+                       help='Opt into transit distance gating; none disables distance.')
+    group.add_argument('--transit-max-distance', type=float, help='Fixed distance threshold in metres.')
+    group.add_argument('--transit-distance-factor', type=float, default=1.0,
+                       help='Multiplier of lane speed times transit lookahead.')
+    group.add_argument('--transit-departure-lead-time', type=float, default=0.0,
+                       help='Optional estimated seconds before final relevant platform departure.')
+    group.add_argument('--transit-lookahead-seconds', type=float,
+                       help='Fixed transit lookahead seconds; defaults to nominal decision interval, also for VT.')
 
     group = parser.add_argument_group('Reports')
     group.add_argument('--topology-report', help='Write the logical network as JSON to this path.')
@@ -389,8 +411,19 @@ def main():
         vehicle_class_weights=args.vehicle_class_weights,
         vehicle_type_weights=args.vehicle_type_weights,
         zero_person_count_is_known=args.zero_person_count_is_known,
+        vehicle_fixed_class_weights=args.vehicle_fixed_class_weights,
+        vehicle_fixed_type_weights=args.vehicle_fixed_type_weights,
+        vehicle_minimum_class_weights=args.vehicle_minimum_class_weights,
+        vehicle_minimum_type_weights=args.vehicle_minimum_type_weights,
+        vehicle_unknown_weight=args.vehicle_unknown_weight,
         transit_stop_aware=not args.no_transit_stop_aware,
         transit_stop_classes=args.transit_stop_class or ('bus', 'tram'),
+        transit_eligibility=args.transit_eligibility,
+        transit_distance_mode=args.transit_distance_mode,
+        transit_max_distance=args.transit_max_distance,
+        transit_distance_factor=args.transit_distance_factor,
+        transit_departure_lead_time=args.transit_departure_lead_time,
+        transit_lookahead_seconds=args.transit_lookahead_seconds,
         reader_mode=args.reader,
         profile_path=args.profile,
         **capacity

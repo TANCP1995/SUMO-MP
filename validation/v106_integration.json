@@ -1,0 +1,110 @@
+{
+  "version": "1.0.6",
+  "validated_algorithm_commit": "fa35937ff2d6e76ece4267df6d2cbe471e8b0589",
+  "baseline_commit": "e1dc6f658c0d1c30787156ea87b1060e1dd03d37",
+  "validated_source_sha256": {
+    "__init__.py": "741502880f970861c40edc30db63908c486693370ccdf623d51677e4ee626afc",
+    "__main__.py": "154419e0eb40934be3dc7853d02a02c8ca98b363f223d1cba26c3c9841ea013e",
+    "capacity.py": "8d635508851c48cd4ba8c9a51697ee58edd2c13425d2391a2a65b40b9fd7964a",
+    "clearance.py": "655bf2683d306eaafb64d6c276f0928b1287310180354b71f47945bf0802c941",
+    "cli.py": "2fc3fe61eb9d048d2c2c614861a586ff4f27b1008106e2cbbc52d4783b472126",
+    "config.py": "a54b5a83a5267469f3d9e6e05c41fd057e8cf2147e7bd5a3874e345c2cf87dce",
+    "control_window.py": "6b29a016508a82f13174361928772790b93c6224274c37e52e2229d3d676ff48",
+    "controller.py": "ba3e153820cfb6d7789f79b7342f3da17d212538b373835cdd546a194c6e349e",
+    "core.py": "0a16c67fc29de552db25403f30f49ebcaf0886c40276edde7f229bbb3803924a",
+    "diagnostics.py": "321cf2bcedaa840925f2c4b1abc68b8ad5a64db945355743fa10b013b69e08a7",
+    "effective_service.py": "fd102d9068f159051c432ecd03bf27ad18503cae22ffdb43779b79a73d00780a",
+    "extensions.py": "063088390670caf1e12f1f65ae80383a6daf2a381d912217ad3252df285acdf8",
+    "green.py": "ab86dd28221164552a26e338f59ef7aeafcf80d819ceee4e1f988ef8c0112efe",
+    "head_service.py": "a48507e70495244dc6a5e3425b4418eba9f86bc5ab0e9dc20ac18e0635668f24",
+    "network.py": "13569fc28176d9570d4e14777b08f9e7712a28ceebe0d7960116557322ccd6f2",
+    "observation_region.py": "47d31c64918bf5eddec6e3514927e9dc9e9e6ca455f326da4146631a390ad19e",
+    "observe.py": "59ef4aedaf90bd527ce87e4d89195cbb376d4147b31793ab6d33bf390ade9e54",
+    "performance.py": "c6ccdb4c76d0d4d452b2c302205e86d03e91028b636c722578b5241a226a7bf4",
+    "permissions.py": "ff2a99cf979e8194be52ea098b4a1a353d95919403fb304a2cf3ed77f4abc650",
+    "simulation.py": "ef177a76f963eb58af42ba566da30f3a2681fd3d3295cd8a4338f16976baf84a",
+    "storage.py": "bdea8bcecd277db121242b84cb3a47f899c1934da792edd71cfc889bbdfdfbde",
+    "timing.py": "43f57daf7ae1f614d21bf0820cea8fd39d71e666e42d0df01aa1fb924ce9e2b5",
+    "transit.py": "deb725a00dff11d1d0b116371d87b94be093de464fe4c3cd44814c43dea3bfb1",
+    "transit_eligibility.py": "d1aa9f400cafd41766ab59ab7809d577313822c1cdc6c192b6d13574e9a8688f",
+    "turning.py": "91bb4d53c91aac33470b5140f951031c75a86a26e3e6c99f979bbe56c4718246",
+    "weights.py": "9cf114e5556c059805b3bd62a51f101f1bf63b7172aa504739318160da913fdc"
+  },
+  "source_hash_note": "Hashes are pre-version-bump working-tree bytes; only __init__.py version changes in release.",
+  "amsterdam": {
+    "signal_controllers": 3,
+    "jobs": 26,
+    "checks": 727105,
+    "failures": 0,
+    "comparisons": 10,
+    "workers": 4,
+    "horizon": 600,
+    "transit_horizon": 1800,
+    "sumo_version": "Eclipse SUMO sumo 1.26.0",
+    "protection": {
+      "source_unchanged": true,
+      "baseline_snapshot_unchanged": true,
+      "candidate_snapshot_unchanged": true,
+      "inputs_unchanged": true,
+      "head_unchanged": true
+    },
+    "reports_sha256": {
+      "manifest.json": "25e48e561d76aabfb1efaced0001f36bb561a2982e6a657db68d0041b285d634",
+      "summary.json": "9f357ffa70756f366118bf8fcfd36770ae755a46af28f7e2a0fd81042db76038",
+      "status.json": "1a8c8ba9d5ec54b645f45ef58470455c9b6e19b1e64fff6faee7e7563e3166b1"
+    }
+  },
+  "cross_network": {
+    "networks": {
+      "lyg": {
+        "signal_controllers": 28,
+        "jobs": 17,
+        "checks": 741530,
+        "failures": 0
+      },
+      "qinzhou": {
+        "signal_controllers": 45,
+        "jobs": 17,
+        "checks": 1652042,
+        "failures": 0
+      },
+      "5x5": {
+        "signal_controllers": 25,
+        "jobs": 17,
+        "checks": 690398,
+        "failures": 0
+      }
+    },
+    "jobs": 51,
+    "checks": 3083970,
+    "failures": 0,
+    "comparisons": 18,
+    "workers": 4,
+    "horizon": 600,
+    "transit_horizon": 1200,
+    "sumo_version": "Eclipse SUMO sumo 1.26.0",
+    "protection": {
+      "source_unchanged": true,
+      "baseline_snapshot_unchanged": true,
+      "candidate_snapshot_unchanged": true,
+      "inputs_unchanged": true,
+      "prepared_inputs_unchanged": true,
+      "head_and_worktree_unchanged": true
+    },
+    "reports_sha256": {
+      "manifest.json": "34056d1bb112dae841e63a64ae4fa343cb3ad5ad709f187e4627a26dfb5c3e34",
+      "summary.json": "2b2f09eaead4b9e8f4c0a6b73031ac32a8409eb75058ff5c13ac65f2e6d35a5a",
+      "status.json": "163a2a74f0e4401f0ea1ede12b2a3f93227fc9fce414af249acaf44e6ebc7e81"
+    }
+  },
+  "total_jobs": 77,
+  "total_checks": 3811075,
+  "total_failures": 0,
+  "total_comparisons": 28,
+  "limitations": [
+    "Short, seed-1 functional integration, not full-demand performance evaluation or stability proof.",
+    "Synthetic bus probes outside Amsterdam; no calibrated public transport performance claims.",
+    "Direct TraCI only; low-penetration VT uses observed sample arrivals.",
+    "No mTransit fallback or additional length-normalization scheme."
+  ]
+}

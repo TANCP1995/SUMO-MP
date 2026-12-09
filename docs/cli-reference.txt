@@ -1,70 +1,84 @@
-usage: sumo-mp [-h] [--version] [--config CONFIG] [--backend {traci,libsumo}]
-               [--binary BINARY] [--gui] [--gui-delay GUI_DELAY] [--seed SEED]
-               [--end-time END_TIME] [--control-start CONTROL_START]
-               [--control-end CONTROL_END] [--tls TLS]
-               [--initial-phase {strict,first-green}]
-               [--reader {auto,direct,subscription}]
-               [--pressure {q,q-halt,pw,cv-mp}]
-               [--length-weighted | --no-length-weighted]
-               [--observation-length OBSERVATION_LENGTH]
-               [--upstream-observation-length UPSTREAM_OBSERVATION_LENGTH]
-               [--downstream-observation-length DOWNSTREAM_OBSERVATION_LENGTH]
-               [--stop-speed STOP_SPEED] [--observation {all,subset}]
-               [--vehicle-type VEHICLE_TYPE] [--turning-model {link,movement}]
-               [--turning-mode {historical,instantaneous,discharge}]
-               [--turning-window TURNING_WINDOW]
-               [--right-turn-mode {movement_separate,approach_aggregate}]
-               [--timescale {fixed,variable}] [--interval INTERVAL]
-               [--min-interval MIN_INTERVAL] [--max-interval MAX_INTERVAL]
-               [--interval-grid INTERVAL_GRID]
-               [--switching-loss SWITCHING_LOSS]
-               [--selection-loss SELECTION_LOSS] [--kappa KAPPA]
-               [--rho-max RHO_MAX] [--clearance-mode {fixed,inherit}]
-               [--clearance-scope {departing,intersection}] [--yellow YELLOW]
-               [--all-red ALL_RED] [--min-green-time MIN_GREEN_TIME]
-               [--max-green-time MAX_GREEN_TIME]
-               [--phase-green-limits PHASE_GREEN_LIMITS]
-               [--constraint-policy {decision,strict-green}]
-               [--flow-window FLOW_WINDOW]
-               [--load-estimator {auto,all,subset}]
-               [--sample-penetration SAMPLE_PENETRATION]
-               [--no-storage-correction]
-               [--storage-mode {auto,connection,movement,link}]
-               [--storage-turning {route-intent,rolling}]
-               [--storage-factor STORAGE_FACTOR] [--jam-density JAM_DENSITY]
-               [--storage-estimator {all,subset}]
-               [--storage-sample-penetration STORAGE_SAMPLE_PENETRATION]
-               [--topology {auto,edge}] [--net-file NET_FILE]
-               [--vehicle-class VEHICLE_CLASS] [--no-channelized]
-               [--min-logical-link-length MIN_LOGICAL_LINK_LENGTH]
-               [--short-signal-lane-warning-length SHORT_SIGNAL_LANE_WARNING_LENGTH]
-               [--max-red-time MAX_RED_TIME]
-               [--service-weighting {total,lane-average}]
-               [--service-model {auto,nominal,head-adjusted,effective}]
-               [--no-discharge-feedback] [--no-receiving-correction]
-               [--feedback-recovery-intervals FEEDBACK_RECOVERY_INTERVALS]
-               [--feedback-min-green FEEDBACK_MIN_GREEN]
-               [--feedback-min-waiting-cv FEEDBACK_MIN_WAITING_CV]
-               [--head-observation {auto,none,all,subset}]
-               [--head-distance HEAD_DISTANCE]
-               [--capacity-config CAPACITY_CONFIG]
-               [--saturation-flow SATURATION_FLOW]
-               [--vehicle-weighting {none,passengers}]
-               [--vehicle-weight-scope {both,upstream}]
-               [--vehicle-class-weights VEHICLE_CLASS_WEIGHTS]
-               [--vehicle-type-weights VEHICLE_TYPE_WEIGHTS]
-               [--zero-person-count-is-known] [--no-transit-stop-aware]
-               [--transit-stop-class TRANSIT_STOP_CLASS]
-               [--topology-report TOPOLOGY_REPORT]
-               [--capacity-report CAPACITY_REPORT] [--log LOG]
-               [--diagnostics-dir DIAGNOSTICS_DIR]
-               [--diagnostic {manifest,topology,capacity,profile,decisions,states,turns,pressure,services,phase_scores,heads,load,storage,signals,vehicles,constraints,control_window,all}]
-               [--diagnostic-tls DIAGNOSTIC_TLS]
-               [--diagnostic-start DIAGNOSTIC_START]
-               [--diagnostic-end DIAGNOSTIC_END]
-               [--diagnostic-every DIAGNOSTIC_EVERY]
-               [--diagnostic-uncompressed] [--profile [PROFILE]]
-               [sumocfg]
+usage: __main__.py [-h] [--version] [--config CONFIG]
+                   [--backend {traci,libsumo}] [--binary BINARY] [--gui]
+                   [--gui-delay GUI_DELAY] [--seed SEED] [--end-time END_TIME]
+                   [--control-start CONTROL_START] [--control-end CONTROL_END]
+                   [--tls TLS] [--initial-phase {strict,first-green}]
+                   [--reader {auto,direct,subscription}]
+                   [--pressure {q,q-halt,pw,cv-mp}]
+                   [--length-weighted | --no-length-weighted]
+                   [--observation-length OBSERVATION_LENGTH]
+                   [--upstream-observation-length UPSTREAM_OBSERVATION_LENGTH]
+                   [--downstream-observation-length DOWNSTREAM_OBSERVATION_LENGTH]
+                   [--stop-speed STOP_SPEED] [--observation {all,subset}]
+                   [--vehicle-type VEHICLE_TYPE]
+                   [--turning-model {link,movement}]
+                   [--turning-mode {historical,instantaneous,discharge}]
+                   [--turning-window TURNING_WINDOW]
+                   [--right-turn-mode {movement_separate,approach_aggregate}]
+                   [--timescale {fixed,variable}] [--interval INTERVAL]
+                   [--min-interval MIN_INTERVAL] [--max-interval MAX_INTERVAL]
+                   [--interval-grid INTERVAL_GRID]
+                   [--switching-loss SWITCHING_LOSS]
+                   [--selection-loss SELECTION_LOSS] [--kappa KAPPA]
+                   [--rho-max RHO_MAX] [--clearance-mode {fixed,inherit}]
+                   [--clearance-scope {departing,intersection}]
+                   [--yellow YELLOW] [--all-red ALL_RED]
+                   [--min-green-time MIN_GREEN_TIME]
+                   [--max-green-time MAX_GREEN_TIME]
+                   [--phase-green-limits PHASE_GREEN_LIMITS]
+                   [--constraint-policy {decision,strict-green}]
+                   [--flow-window FLOW_WINDOW]
+                   [--load-estimator {auto,all,subset}]
+                   [--sample-penetration SAMPLE_PENETRATION]
+                   [--no-storage-correction]
+                   [--storage-mode {auto,connection,movement,link}]
+                   [--storage-turning {route-intent,rolling}]
+                   [--storage-factor STORAGE_FACTOR]
+                   [--jam-density JAM_DENSITY]
+                   [--storage-estimator {all,subset}]
+                   [--storage-sample-penetration STORAGE_SAMPLE_PENETRATION]
+                   [--topology {auto,edge}] [--net-file NET_FILE]
+                   [--vehicle-class VEHICLE_CLASS] [--no-channelized]
+                   [--min-logical-link-length MIN_LOGICAL_LINK_LENGTH]
+                   [--short-signal-lane-warning-length SHORT_SIGNAL_LANE_WARNING_LENGTH]
+                   [--max-red-time MAX_RED_TIME]
+                   [--service-weighting {total,lane-average}]
+                   [--service-model {auto,nominal,head-adjusted,effective}]
+                   [--no-discharge-feedback] [--no-receiving-correction]
+                   [--feedback-recovery-intervals FEEDBACK_RECOVERY_INTERVALS]
+                   [--feedback-min-green FEEDBACK_MIN_GREEN]
+                   [--feedback-min-waiting-cv FEEDBACK_MIN_WAITING_CV]
+                   [--head-observation {auto,none,all,subset}]
+                   [--head-distance HEAD_DISTANCE]
+                   [--capacity-config CAPACITY_CONFIG]
+                   [--saturation-flow SATURATION_FLOW]
+                   [--vehicle-weighting {none,passengers}]
+                   [--vehicle-weight-scope {both,upstream,upstream-mean}]
+                   [--vehicle-class-weights VEHICLE_CLASS_WEIGHTS]
+                   [--vehicle-type-weights VEHICLE_TYPE_WEIGHTS]
+                   [--vehicle-fixed-class-weights VEHICLE_FIXED_CLASS_WEIGHTS]
+                   [--vehicle-fixed-type-weights VEHICLE_FIXED_TYPE_WEIGHTS]
+                   [--vehicle-minimum-class-weights VEHICLE_MINIMUM_CLASS_WEIGHTS]
+                   [--vehicle-minimum-type-weights VEHICLE_MINIMUM_TYPE_WEIGHTS]
+                   [--vehicle-unknown-weight VEHICLE_UNKNOWN_WEIGHT]
+                   [--zero-person-count-is-known] [--no-transit-stop-aware]
+                   [--transit-stop-class TRANSIT_STOP_CLASS]
+                   [--transit-eligibility {after-stop}]
+                   [--transit-distance-mode {none,fixed,decision-horizon}]
+                   [--transit-max-distance TRANSIT_MAX_DISTANCE]
+                   [--transit-distance-factor TRANSIT_DISTANCE_FACTOR]
+                   [--transit-departure-lead-time TRANSIT_DEPARTURE_LEAD_TIME]
+                   [--transit-lookahead-seconds TRANSIT_LOOKAHEAD_SECONDS]
+                   [--topology-report TOPOLOGY_REPORT]
+                   [--capacity-report CAPACITY_REPORT] [--log LOG]
+                   [--diagnostics-dir DIAGNOSTICS_DIR]
+                   [--diagnostic {manifest,topology,capacity,profile,decisions,states,turns,pressure,services,phase_scores,heads,load,storage,signals,vehicles,constraints,control_window,all}]
+                   [--diagnostic-tls DIAGNOSTIC_TLS]
+                   [--diagnostic-start DIAGNOSTIC_START]
+                   [--diagnostic-end DIAGNOSTIC_END]
+                   [--diagnostic-every DIAGNOSTIC_EVERY]
+                   [--diagnostic-uncompressed] [--profile [PROFILE]]
+                   [sumocfg]
 
 SUMO Max-Pressure traffic signal controller
 
@@ -292,15 +306,31 @@ Passenger and transit weighting:
   --vehicle-weighting {none,passengers}
                         Unweighted pressure or passenger-weighted pressure.
                         (default: none)
-  --vehicle-weight-scope {both,upstream}
-                        Apply passenger/priority weight to both pressure
-                        states or upstream only. (default: both)
+  --vehicle-weight-scope {both,upstream,upstream-mean}
+                        Individual weights on both sides or upstream only;
+                        upstream-mean shares the eligible upstream mean on
+                        both sides. (default: both)
   --vehicle-class-weights VEHICLE_CLASS_WEIGHTS
                         JSON mapping of vehicle classes to fallback passenger
                         weights. (default: None)
   --vehicle-type-weights VEHICLE_TYPE_WEIGHTS
                         JSON mapping of exact vehicle type IDs to fallback
                         passenger weights. (default: None)
+  --vehicle-fixed-class-weights VEHICLE_FIXED_CLASS_WEIGHTS
+                        JSON mapping of fixed class occupancy weights.
+                        (default: None)
+  --vehicle-fixed-type-weights VEHICLE_FIXED_TYPE_WEIGHTS
+                        JSON mapping of fixed type occupancy weights.
+                        (default: None)
+  --vehicle-minimum-class-weights VEHICLE_MINIMUM_CLASS_WEIGHTS
+                        JSON mapping of minimum class occupancy weights.
+                        (default: None)
+  --vehicle-minimum-type-weights VEHICLE_MINIMUM_TYPE_WEIGHTS
+                        JSON mapping of minimum type occupancy weights.
+                        (default: None)
+  --vehicle-unknown-weight VEHICLE_UNKNOWN_WEIGHT
+                        Fallback weight for vehicles with unknown occupancy
+                        and no type/class entry. (default: 1.0)
   --zero-person-count-is-known
                         Treat reported zero onboard persons as genuine zero
                         weight. (default: False)
@@ -312,6 +342,23 @@ Passenger and transit weighting:
                         Vehicle class subject to platform-stop eligibility;
                         repeat for multiple classes (default: bus, tram).
                         (default: None)
+  --transit-eligibility {after-stop}
+                        Opt into upstream transit eligibility; default
+                        distance is decision-horizon. (default: None)
+  --transit-distance-mode {none,fixed,decision-horizon}
+                        Opt into transit distance gating; none disables
+                        distance. (default: None)
+  --transit-max-distance TRANSIT_MAX_DISTANCE
+                        Fixed distance threshold in metres. (default: None)
+  --transit-distance-factor TRANSIT_DISTANCE_FACTOR
+                        Multiplier of lane speed times transit lookahead.
+                        (default: 1.0)
+  --transit-departure-lead-time TRANSIT_DEPARTURE_LEAD_TIME
+                        Optional estimated seconds before final relevant
+                        platform departure. (default: 0.0)
+  --transit-lookahead-seconds TRANSIT_LOOKAHEAD_SECONDS
+                        Fixed transit lookahead seconds; defaults to nominal
+                        decision interval, also for VT. (default: None)
 
 Reports:
   --topology-report TOPOLOGY_REPORT
