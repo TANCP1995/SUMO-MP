@@ -14,7 +14,13 @@ authors = [{name="Chaopeng Tan"}]
 maintainers = [{name="Chaopeng Tan"}]
 classifiers = [
     "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering",
 ]
 keywords = ["SUMO", "max-pressure", "traffic signal control", "transportation", "traffic simulation"]
@@ -23,6 +29,7 @@ keywords = ["SUMO", "max-pressure", "traffic signal control", "transportation", 
 traci = ["traci>=1.20"]
 libsumo = ["libsumo>=1.20"]
 vt = ["scipy>=1.9"]
+sumo = ["eclipse-sumo>=1.20", "traci>=1.20"]
 dev = ["scipy>=1.9", "build>=1.2", "twine>=5"]
 
 [project.scripts]
@@ -31,6 +38,9 @@ sumo-mp-topology = "sumo_mp.cli:topology_main"
 
 [project.urls]
 Repository = "https://github.com/TANCP1995/SUMO-MP"
+Documentation = "https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/README.md"
+Changelog = "https://github.com/TANCP1995/SUMO-MP/blob/main/CHANGELOG.md"
+Issues = "https://github.com/TANCP1995/SUMO-MP/issues"
 "Author profile" = "https://tu-dresden.de/bu/verkehr/vis/vpa/die-professur/Beschaeftigte/dr-chaopeng-tan"
 ORCID = "https://orcid.org/0000-0003-4737-5304"
 "CV-MP paper" = "https://doi.org/10.1016/j.trb.2025.103387"

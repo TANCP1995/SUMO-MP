@@ -5,7 +5,7 @@
 Max-Pressure traffic signal control for existing Eclipse SUMO simulations.
 SUMO-MP is a separate Python package; it does not modify SUMO itself.
 
-[English user guide](docs/en/README.md) | [中文用户指南](docs/zh/README.md)
+[English user guide](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/README.md) | [中文用户指南](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/zh/README.md)
 
 ## Overview
 
@@ -20,22 +20,38 @@ SUMO-MP is a separate Python package; it does not modify SUMO itself.
 
 ## Installation
 
-Use Python 3.10 or later and install SUMO separately. Install the supplied wheel:
+Use Python 3.10 or later. Install from PyPI together with SUMO itself
+([eclipse-sumo](https://pypi.org/project/eclipse-sumo/)), or with the TraCI
+client only if SUMO is already installed:
 
 ```sh
-python -m pip install "sumo_mp-1.0.6-py3-none-any.whl[traci,vt]"
-python -m sumo_mp --version
+python -m pip install "sumo-mp[sumo,vt]"     # SUMO-MP, SUMO and TraCI
+python -m pip install "sumo-mp[traci,vt]"    # SUMO-MP and TraCI; SUMO installed separately
+sumo-mp --version
 ```
 
-Alternatively, from the source directory:
+Keep the TraCI version close to your SUMO version. SciPy (`vt`) is required for
+VT-MP; `libsumo` is an optional faster backend. To install the development
+version from GitHub, or a wheel attached to a
+[release](https://github.com/TANCP1995/SUMO-MP/releases):
 
 ```sh
-python -m pip install ".[traci,vt]"
+python -m pip install "sumo-mp[traci,vt] @ git+https://github.com/TANCP1995/SUMO-MP.git"
+python -m pip install "sumo_mp-<version>-py3-none-any.whl[traci,vt]"
 ```
 
-The wheel does not contain the SUMO executable. SciPy is required for VT-MP.
+## Try it without a scenario
 
-For the v1.0.6 transit additions, see the [vehicle weighting](docs/passenger_weights_phase2.md) and [transit eligibility](docs/transit_eligibility_phase1.md) guides. The default control behavior is unchanged; the new eligibility policy is opt-in. OCC/eOCC examples use SUMO-MP's existing length normalization and nonnegative pressure, not an exact reproduction of all original paper settings.
+The [examples](https://github.com/TANCP1995/SUMO-MP/blob/main/examples/README.md) generate a signalized single intersection,
+corridor or grid with low, medium or high demand, so you can try SUMO-MP
+before applying it to your own network:
+
+```sh
+python examples/scenarios.py corridor --demand medium --output corridor_results
+sumo-mp corridor_results/corridor.sumocfg --pressure cv-mp
+```
+
+For the v1.0.6 transit additions, see the [vehicle weighting](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/passenger_weights_phase2.md) and [transit eligibility](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/transit_eligibility_phase1.md) guides. The default control behavior is unchanged; the new eligibility policy is opt-in. OCC/eOCC examples use SUMO-MP's existing length normalization and nonnegative pressure, not an exact reproduction of all original paper settings.
 
 ## Usage
 
@@ -54,13 +70,13 @@ if SUMO is not on PATH and `--gui` for visualization with TraCI.
 
 ## Documentation
 
-- [User guide (English)](docs/en/README.md) | [用户指南（中文）](docs/zh/README.md)
-- [Command-line reference](docs/cli-reference.txt) (`sumo-mp --help`)
-- [Service model details](docs/en/service-model.md) | [服务率模型（中文）](docs/zh/service-model.md)
-- [Vehicle weighting](docs/passenger_weights_phase2.md) | [Transit eligibility](docs/transit_eligibility_phase1.md)
-- [Python and JSON examples](examples/README.md)
-- [Software validation](validation/README.md)
-- [Changes](CHANGELOG.md) | [Contributing](CONTRIBUTING.md)
+- [User guide (English)](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/README.md) | [用户指南（中文）](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/zh/README.md)
+- [Command-line reference](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/cli-reference.txt) (`sumo-mp --help`)
+- [Service model details](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/service-model.md) | [服务率模型（中文）](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/zh/service-model.md)
+- [Vehicle weighting](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/passenger_weights_phase2.md) | [Transit eligibility](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/transit_eligibility_phase1.md)
+- [Python and JSON examples](https://github.com/TANCP1995/SUMO-MP/blob/main/examples/README.md)
+- [Software validation](https://github.com/TANCP1995/SUMO-MP/blob/main/validation/README.md)
+- [Changes](https://github.com/TANCP1995/SUMO-MP/blob/main/CHANGELOG.md) | [Contributing](https://github.com/TANCP1995/SUMO-MP/blob/main/CONTRIBUTING.md)
 
 ## Citation
 
@@ -95,8 +111,8 @@ The following studies cover further methodological developments, applications, a
 - **CV-MMP:** Tan, C., Rinaldi, M., & van Lint, H. (2025). CV-MMP: Max-pressure control for multi-modal traffic in partially connected vehicle environments. Conference paper. [Full text](https://resolver.tudelft.nl/uuid:8cb0be01-ffd1-4d0a-b551-f43e9d15f5f7)
 - **Private-MP (Conference):** Tan, C., Rinaldi, M., Zeng, Y., Wang, M., & van Lint, H. (2025). Private-MP: Privacy-preserving max-pressure control based on mobile edge computing. *2025 9th International Conference on Models and Technologies for Intelligent Transportation Systems (MT-ITS)*. [DOI](https://doi.org/10.1109/MT-ITS68460.2025.11223553)
 
-See [CITATION.cff](CITATION.cff) for machine-readable software citation metadata. SUMO-MP is not an official SUMO component.
+See [CITATION.cff](https://github.com/TANCP1995/SUMO-MP/blob/main/CITATION.cff) for machine-readable software citation metadata. SUMO-MP is not an official SUMO component.
 
 ## License and attribution
 
-Distributed under the [Eclipse Public License 2.0](LICENSE). See [AUTHORS.md](AUTHORS.md) for authorship and [CITATION.cff](CITATION.cff) for citation metadata.
+Distributed under the [Eclipse Public License 2.0](https://github.com/TANCP1995/SUMO-MP/blob/main/LICENSE). See [AUTHORS.md](https://github.com/TANCP1995/SUMO-MP/blob/main/AUTHORS.md) for authorship and [CITATION.cff](https://github.com/TANCP1995/SUMO-MP/blob/main/CITATION.cff) for citation metadata.
