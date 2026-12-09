@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.6]
+
+- Extend the existing vehicle weight model with fixed and minimum occupancy by vehicle class or exact type, configurable unknown occupancy, and retained measured/fallback occupancy semantics.
+- Add `upstream-mean`, applying the same eligible upstream mean to both states of each target movement without changing shared raw downstream states.
+- Add opt-in upstream transit eligibility with decision-horizon or fixed distance limits, optional departure lead time, and Python beta callbacks.
+- Preserve full logical-link travel times, physical vehicle accounting and the previous default control path.
+- Provide native OCC/eOCC-style and Transit-MP examples in the unified controller; no new length normalization or mTransit fallback.
+- Verify legacy parity, new weighting, transit eligibility, partial observation, variable intervals, and phase-dependent receiving states on four SUMO networks.
+
 ## [1.0.5]
 
 - Add optional link and movement turning structures with historical and instantaneous estimates.

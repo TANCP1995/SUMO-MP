@@ -14,7 +14,7 @@ libsumo Python interface. SciPy is required for VT-MP. Install the supplied
 wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.5-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.6-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -204,7 +204,7 @@ for release. The native program is restored, not its original absolute offset.
 | `--turning-mode {historical,instantaneous,discharge}` | Turning estimator | historical |
 | `--sample-penetration <FLOAT>` | Known representative sample fraction (0, 1] | unset |
 | `--vehicle-weighting <TYPE>` | `none` or `passengers` | `none` |
-| `--vehicle-weight-scope <TYPE>` | `both` or `upstream` | `both` |
+| `--vehicle-weight-scope <TYPE>` | `both`, `upstream`, or `upstream-mean` | `both` |
 
 ```sh
 sumo-mp scenario.sumocfg --pressure cv-mp --observation subset --vehicle-type CV
@@ -213,10 +213,73 @@ sumo-mp scenario.sumocfg --vehicle-weighting passengers --vehicle-weight-scope u
 
 Vehicle type IDs are defined by the SUMO demand, not by SUMO-MP. Subset VT-MP
 uses sample arrivals only unless a representative penetration or a user-supplied
-arrival estimator is provided. Passenger weighting uses positive reported
-onboard person counts, otherwise type/class fallback weights (passenger 1,
-bus 15, tram 30 by default). These weights affect pressure, not physical rates
-or storage. Scheduled transit stops are accounted for by default.
+arrival estimator is provided. Passenger weighting normally uses positive reported onboard person counts,
+otherwise exact type/class fallback weights (passenger 1, bus 15, tram 30 by
+default; unknown class 1). Fixed type/class overrides take precedence over
+measured occupancy and all other values. Otherwise measured occupancy precedes
+fallback, and an optional minimum is applied. Within each tier exact type
+entries take precedence over class entries. `zero_person_count_is_known=True`
+(or `--zero-person-count-is-known`) treats zero as a measured value.
+
+| Additional CLI option | Meaning |
+|---|---|
+| `--vehicle-fixed-class-weights`, `--vehicle-fixed-type-weights` | Exact fixed weights, JSON mappings |
+| `--vehicle-minimum-class-weights`, `--vehicle-minimum-type-weights` | Floors for non-fixed weights, JSON mappings |
+| `--vehicle-unknown-weight` | Fallback if no type/class entry exists (default 1) |
+
+`both` weights vehicles individually on both sides; `upstream` weights only
+upstream vehicles individually. `upstream-mean` uses the arithmetic mean of
+eligible observed upstream vehicle weights for both states of each target
+movement. Empty eligible samples give zero effective upstream and receiving
+states. Shared raw downstream states are not modified; approach aliases pool
+samples before averaging. A Python `vehicle_weight` callback can supply
+individual weights, but the new fixed/minimum/unknown options require the
+built-in passenger model. `upstream-mean` supports custom per-vehicle state
+functions, not aggregate state estimators or custom pressure models.
+
+### Transit eligibility and priority configurations
+
+Scheduled platform stops retain the original stop-aware behavior by default.
+Enable the new upstream policy with `--transit-eligibility after-stop` (or
+`transit_eligibility="after-stop"`). It uses the original stop eligibility and
+by default also requires the next TLS and movement to match, with distance
+no greater than lane speed × lookahead × distance factor. Missing/mismatched
+TLS cannot satisfy an enabled distance gate. No travel-time clock is reset
+at a stop; physical stock, service, arrival rates and storage are unchanged.
+Downstream retains the original stop gate. The new policy is opt-in, so
+existing configurations do not acquire a new distance restriction.
+
+| Option | Meaning / default inside the new policy |
+|---|---|
+| `--transit-distance-mode` | `decision-horizon` (default), `fixed`, `none` |
+| `--transit-max-distance` | Fixed threshold in metres; alone selects fixed mode |
+| `--transit-distance-factor` | Positive multiplier (default 1) |
+| `--transit-lookahead-seconds` | Nominal decision interval by default, including VT |
+| `--transit-departure-lead-time` | Optional near-departure eligibility (default 0 s) |
+| `--no-transit-stop-aware` | Disable the original platform-stop gate |
+
+Positive departure lead time is an estimate based on remaining dwell/until
+and the last relevant stop; it is not a departure guarantee. Python users can
+supply a callable `transit_eligibility(ctx)` returning final upstream beta (0/1)
+from immutable `TransitContext`.
+
+Example configurations (all with the same controller):
+
+| Configuration | `pressure` | `length_weighted` | `vehicle_weight_scope` | Transit options |
+|---|---|---|---|---|
+| OCC-style | `q` | `True` | `upstream-mean` | `transit_stop_aware=False` |
+| eOCC-style | `q` | `True` | `upstream-mean` | `transit_stop_aware=True`, `transit_eligibility="after-stop"` |
+| Transit-MP | `cv-mp` | `False` | `upstream` | `transit_stop_aware=True`, `transit_eligibility="after-stop"` |
+
+Set `vehicle_weighting="passengers"` in each case. Use the existing length
+normalization and nonnegative pressure; the examples do not reproduce every
+choice of the original OCC/eOCC formulations. For partial observation, set
+`observation="subset"` and the scenario's exact `vehicle_types`. No mTransit-MP
+fallback or dedicated low-penetration state correction is implemented.
+
+See [vehicle weighting](../passenger_weights_phase2.md),
+[transit eligibility](../transit_eligibility_phase1.md) and
+[examples](../../examples/README.md).
 
 ### Turning probabilities
 
