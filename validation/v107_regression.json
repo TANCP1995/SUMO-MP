@@ -1,0 +1,163 @@
+{
+  "version": "1.0.7",
+  "validated_algorithm_commit": "51b06c16f44a889f4933db698dcad550b16d8c5c",
+  "baseline_commit": "82bef73891b56f7f346c4468accdeb7e5c6e69de",
+  "validated_source_sha256": {
+    "sumo_mp/__init__.py": "dfeb034b0aec35c8101de2b1cc7b3cdfee802271c06a4308d98684499a96188b",
+    "sumo_mp/__main__.py": "154419e0eb40934be3dc7853d02a02c8ca98b363f223d1cba26c3c9841ea013e",
+    "sumo_mp/capacity.py": "8d635508851c48cd4ba8c9a51697ee58edd2c13425d2391a2a65b40b9fd7964a",
+    "sumo_mp/clearance.py": "655bf2683d306eaafb64d6c276f0928b1287310180354b71f47945bf0802c941",
+    "sumo_mp/cli.py": "6c5ec5eb0a9671b84e0fe2491f67ab424a6efd02fbeaaf274d467f38af280f45",
+    "sumo_mp/config.py": "a54b5a83a5267469f3d9e6e05c41fd057e8cf2147e7bd5a3874e345c2cf87dce",
+    "sumo_mp/control_window.py": "6b29a016508a82f13174361928772790b93c6224274c37e52e2229d3d676ff48",
+    "sumo_mp/controller.py": "67be0f9f08817b3a6f1386f78ff97f6f2b7a0aae7a06fb1fa1c0e22768c43e68",
+    "sumo_mp/core.py": "0a16c67fc29de552db25403f30f49ebcaf0886c40276edde7f229bbb3803924a",
+    "sumo_mp/diagnostics.py": "321cf2bcedaa840925f2c4b1abc68b8ad5a64db945355743fa10b013b69e08a7",
+    "sumo_mp/effective_service.py": "fd102d9068f159051c432ecd03bf27ad18503cae22ffdb43779b79a73d00780a",
+    "sumo_mp/extensions.py": "063088390670caf1e12f1f65ae80383a6daf2a381d912217ad3252df285acdf8",
+    "sumo_mp/green.py": "ab86dd28221164552a26e338f59ef7aeafcf80d819ceee4e1f988ef8c0112efe",
+    "sumo_mp/head_service.py": "a48507e70495244dc6a5e3425b4418eba9f86bc5ab0e9dc20ac18e0635668f24",
+    "sumo_mp/network.py": "13569fc28176d9570d4e14777b08f9e7712a28ceebe0d7960116557322ccd6f2",
+    "sumo_mp/observation_region.py": "47d31c64918bf5eddec6e3514927e9dc9e9e6ca455f326da4146631a390ad19e",
+    "sumo_mp/observe.py": "59ef4aedaf90bd527ce87e4d89195cbb376d4147b31793ab6d33bf390ade9e54",
+    "sumo_mp/performance.py": "c6ccdb4c76d0d4d452b2c302205e86d03e91028b636c722578b5241a226a7bf4",
+    "sumo_mp/permissions.py": "ff2a99cf979e8194be52ea098b4a1a353d95919403fb304a2cf3ed77f4abc650",
+    "sumo_mp/preflight.py": "14814358301f739464917bf6a5ee7a23093f4dc0e985236d25436a374e6b3342",
+    "sumo_mp/simulation.py": "ef177a76f963eb58af42ba566da30f3a2681fd3d3295cd8a4338f16976baf84a",
+    "sumo_mp/storage.py": "bdea8bcecd277db121242b84cb3a47f899c1934da792edd71cfc889bbdfdfbde",
+    "sumo_mp/timing.py": "43f57daf7ae1f614d21bf0820cea8fd39d71e666e42d0df01aa1fb924ce9e2b5",
+    "sumo_mp/transit.py": "deb725a00dff11d1d0b116371d87b94be093de464fe4c3cd44814c43dea3bfb1",
+    "sumo_mp/transit_eligibility.py": "63ad24cf1717fe4580841d8a13e6c73c68fea57eef974b1a5cfa3af4569853a1",
+    "sumo_mp/turning.py": "91bb4d53c91aac33470b5140f951031c75a86a26e3e6c99f979bbe56c4718246",
+    "sumo_mp/weights.py": "9cf114e5556c059805b3bd62a51f101f1bf63b7172aa504739318160da913fdc"
+  },
+  "source_hash_note": "Git archive bytes before version bump. Only __init__.py version literal changes.",
+  "offline": {
+    "checks": 98678,
+    "failures": 0,
+    "parity_rows": {
+      "core": 1520,
+      "transit": 3270
+    }
+  },
+  "closed_loop": {
+    "jobs": 20,
+    "comparisons": 12,
+    "compared_rows": 89495,
+    "mismatches": 0,
+    "protection": {
+      "inputs_unchanged": true,
+      "snapshots_unchanged": true,
+      "head_unchanged": true,
+      "main_unchanged": true,
+      "tag_unchanged": true,
+      "clean": true
+    },
+    "configurations": {
+      "candidate_lyg_q": {
+        "traffic_lights": 28,
+        "decisions": 1120,
+        "phase_changes": 686,
+        "start_time": 0.0,
+        "end_time": 599.0
+      },
+      "candidate_lyg_pw": {
+        "traffic_lights": 28,
+        "decisions": 1120,
+        "phase_changes": 956,
+        "start_time": 0.0,
+        "end_time": 599.0
+      },
+      "candidate_lyg_cv": {
+        "traffic_lights": 28,
+        "decisions": 1120,
+        "phase_changes": 963,
+        "start_time": 0.0,
+        "end_time": 599.0
+      },
+      "candidate_lyg_vt": {
+        "traffic_lights": 28,
+        "decisions": 2040,
+        "phase_changes": 1571,
+        "start_time": 0.0,
+        "end_time": 599.0
+      },
+      "candidate_occ": {
+        "traffic_lights": 3,
+        "decisions": 540,
+        "phase_changes": 231,
+        "start_time": 0.0,
+        "end_time": 1799.0
+      },
+      "candidate_eocc": {
+        "traffic_lights": 3,
+        "decisions": 540,
+        "phase_changes": 287,
+        "start_time": 0.0,
+        "end_time": 1799.0
+      },
+      "candidate_transit": {
+        "traffic_lights": 3,
+        "decisions": 540,
+        "phase_changes": 409,
+        "start_time": 0.0,
+        "end_time": 1799.0
+      },
+      "candidate_factor_one": {
+        "traffic_lights": 3,
+        "decisions": 540,
+        "phase_changes": 409,
+        "start_time": 0.0,
+        "end_time": 1799.0
+      },
+      "candidate_vt_transit": {
+        "traffic_lights": 3,
+        "decisions": 257,
+        "phase_changes": 197,
+        "start_time": 0.0,
+        "end_time": 1799.0
+      },
+      "candidate_lead_zero": {
+        "traffic_lights": 3,
+        "decisions": 540,
+        "phase_changes": 409,
+        "start_time": 0.0,
+        "end_time": 1799.0
+      },
+      "candidate_numpy_callback": {
+        "traffic_lights": 3,
+        "decisions": 540,
+        "phase_changes": 409,
+        "start_time": 0.0,
+        "end_time": 1799.0
+      },
+      "candidate_json_passthrough": {
+        "traffic_lights": 3,
+        "decisions": 540,
+        "phase_changes": 409
+      }
+    }
+  },
+  "profiling": {
+    "section_runs": 10,
+    "function_runs": 6,
+    "failed_runs": 0,
+    "scope": "Existing implementation; no performance changes in this release."
+  },
+  "reports_sha256": {
+    "offline": "fa24928625c114eb0fd37418134cd8a2979985ee7005f9a245d93054a3f9293b",
+    "closed_loop": "626658fd7c3bea338a63009f775062d9789e01f357d1da2252dbb3054382538a",
+    "profile_sections": "40cc59548773040362b63d59c079e9b436041a9299c4bd00209c214a7b3f6961",
+    "profile_functions": "6b50fa2a53832e36548ae9cd7bd7665fee92d28e8d0c52a9ec215c1433245c69"
+  },
+  "limitations": [
+    "Short runs, one seed, not a performance or stability study.",
+    "Signal served movements and tuple-keyed map serialization order normalized; other fields compared exactly.",
+    "Tests JSON CLI pass-through, not all CLI options, backends or platforms.",
+    "No independent full load/service rederivation here; earlier offline audit remains separate.",
+    "offline numerical/state and API audit, not a closed-loop simulation",
+    "turning, service, VT modules checked for byte equality, not independently rederived here",
+    "does not test PR #4",
+    "Profiling is not an uninstrumented speed benchmark or proof of equivalence across reader modes."
+  ]
+}

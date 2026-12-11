@@ -1,9 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.7]
 
 - Check the configuration file, SUMO executable, display and optional Python packages before SUMO starts; report setup and configuration errors in one line with a hint (`--traceback` for the full traceback). Exit status 2 for setup/configuration errors, 1 for failures during the run.
-- Find SUMO in `$SUMO_HOME/bin` when it is not on PATH.
+- Find SUMO in `$SUMO_HOME/bin` when it is not on PATH, including Windows executable paths.
 - Pass arguments after a standalone `--` to SUMO, for example `-- --tripinfo-output trips.xml`; with `--config` they are appended to `run.sumo_args`.
 - Print a one-line run summary (controlled signals, decisions, phase changes, simulated time, wall time) and warn when no decision was made; `--quiet` suppresses it. `MPController.summary()` returns the same counts.
 - Name unknown `--tls` IDs and list the available ones; suggest `--control-start` when a native program does not start in an approved green.
@@ -11,11 +11,12 @@
 - Add the generated [Python API reference](docs/en/api.md) (`docs/api_reference.py`) covering every `MPController` parameter, method and extension context; describe the discharge-feedback options in `--help`.
 - Signal diagnostics list served movements in sorted order, so `signals.jsonl` is identical across runs; previously the order depended on Python's hash seed.
 - Transit eligibility fixes (#5):
-  - callbacks may return numpy booleans and integers;
+  - callbacks accept binary Python and NumPy real scalars and reject arrays, complex values and other invalid returns;
   - an explicit `transit_distance_factor` or `transit_departure_lead_time` opts into the policy even when it equals 1.0 or 0.0, as documented; omitted options keep the original path;
   - `TransitPolicy(max_distance=...)` implies fixed distance mode;
   - a warning names transit options that have no effect in the chosen mode.
-- Control decisions and signal commands are unchanged when these options are omitted.
+- Preserve existing valid configurations and control behavior; verify exact regression parity for the tested configurations.
+- Thanks to [@Tarard](https://github.com/Tarard) for PR #3 and Issue #5.
 
 ## [1.0.6]
 

@@ -23,7 +23,7 @@ SUMO-MP is a separate Python package; it does not modify SUMO itself.
 Use Python 3.10 or later and install SUMO separately. Install the supplied wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.6-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.7-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -55,6 +55,7 @@ if SUMO is not on PATH and `--gui` for visualization with TraCI.
 ## Documentation
 
 - [User guide (English)](docs/en/README.md) | [用户指南（中文）](docs/zh/README.md)
+- [Python API reference](docs/en/api.md)
 - [Command-line reference](docs/cli-reference.txt) (`sumo-mp --help`)
 - [Service model details](docs/en/service-model.md) | [服务率模型（中文）](docs/zh/service-model.md)
 - [Vehicle weighting](docs/passenger_weights_phase2.md) | [Transit eligibility](docs/transit_eligibility_phase1.md)
@@ -68,7 +69,7 @@ If you use SUMO-MP in your research, please cite the software version and the re
 
 ### Software Citation
 
-Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.6). Zenodo. [DOI: 10.5281/zenodo.25003889](https://doi.org/10.5281/zenodo.25003889).
+Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.7). [Software repository](https://github.com/TANCP1995/SUMO-MP).
 
 Concept DOI (all versions): [10.5281/zenodo.24838006](https://doi.org/10.5281/zenodo.24838006).
 

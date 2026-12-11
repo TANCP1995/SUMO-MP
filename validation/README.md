@@ -137,6 +137,19 @@ performance comparisons, theoretical stability proofs or safety certification.
 See [v1.0.6 integration evidence](v106_integration.json) for the frozen hashes
 and aggregate results. No third-party scenario files are redistributed.
 
+## Validation of v1.0.7
+
+The frozen implementation is commit `51b06c16f44a889f4933db698dcad550b16d8c5c`.
+Independent offline regression passed 98,678 checks. Twenty short closed-loop
+runs on Lianyungang and Amsterdam passed, including eight v1.0.6/v1.0.7
+configuration pairs and four targeted interface/eligibility comparisons.
+All 12 pairs and 89,495 diagnostic row comparisons matched after normalization
+of unordered diagnostic fields. Sixteen additional profiling runs on four
+networks completed. Profiling did not motivate any algorithm changes in this
+release. These results establish regression parity for the tested configurations,
+not universal equivalence, a new performance guarantee or a stability proof.
+See [v1.0.7 regression evidence](v107_regression.json).
+
 ## Scope
 
 Validation is for microscopic simulation with right-hand-traffic networks.

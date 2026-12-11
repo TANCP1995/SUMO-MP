@@ -12,7 +12,7 @@ SUMO-MP 是面向 SUMO 微观仿真的 Max-Pressure 信号控制 Python 软件�
 VT-MP 使用 SciPy 的线性规划求解器。安装提供的 Wheel：
 
 ```sh
-python -m pip install "sumo_mp-1.0.6-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.7-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 

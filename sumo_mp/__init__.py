@@ -11,7 +11,7 @@ from .green import GreenLimits
 from .transit_eligibility import TransitContext, TransitStop, TransitDecision, TransitPolicy
 from .diagnostics import DiagnosticOptions
 from .config import load_experiment_config
-__version__ = '1.0.6'
+__version__ = '1.0.7'
 __author__ = 'Chaopeng Tan'
 __all__ = [
     'METHODS',
