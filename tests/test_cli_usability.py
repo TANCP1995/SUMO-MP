@@ -63,7 +63,8 @@ class BinaryTests(unittest.TestCase):
         with self.assertRaises(UsageError) as ctx:
             resolve_binary('sumo', which=lambda name: None, environ={})
         self.assertIn('not found on PATH', str(ctx.exception))
-        self.assertIn('sumo-mp[sumo]', ctx.exception.hint)
+        self.assertIn('SUMO_HOME', ctx.exception.hint)
+        self.assertNotIn('sumo-mp[sumo]', ctx.exception.hint)
 
     def test_sumo_home_fallback_and_gui_mapping(self):
         with tempfile.TemporaryDirectory() as home:
@@ -73,7 +74,17 @@ class BinaryTests(unittest.TestCase):
             env = {'SUMO_HOME': home}
             expected = str(Path(home) / 'bin' / 'sumo')
             self.assertEqual(resolve_binary('sumo', which=lambda name: None, environ=env), expected)
-            self.assertEqual(resolve_binary('sumo', gui=True, which=lambda name: None, environ=env), expected)
+            self.assertEqual(resolve_binary('sumo', gui=True, which=lambda name: None, environ=env),
+                             str(Path(home) / 'bin' / 'sumo-gui'))
+
+    def test_sumo_home_exe_fallback(self):
+        with tempfile.TemporaryDirectory() as home:
+            bin_dir = Path(home) / 'bin'
+            bin_dir.mkdir()
+            for name in ('sumo.exe', 'sumo-gui.exe'):
+                (bin_dir / name).write_text('')
+            for binary, gui, name in [('sumo', False, 'sumo.exe'), ('sumo.exe', False, 'sumo.exe'), ('sumo.exe', True, 'sumo-gui.exe')]:
+                self.assertEqual(resolve_binary(binary, gui=gui, which=lambda name: None, environ={'SUMO_HOME': home}), str(bin_dir / name))
 
     def test_sumo_home_without_binary(self):
         with tempfile.TemporaryDirectory() as home:

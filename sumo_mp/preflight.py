@@ -13,7 +13,7 @@ from pathlib import Path
 from .simulation import simulation_command
 
 EXTRAS = {
-    'traci': 'pip install "sumo-mp[traci]" (or "sumo-mp[sumo]" to install SUMO as well)',
+    'traci': 'pip install "sumo-mp[traci]"',
     'libsumo': 'pip install "sumo-mp[libsumo]"',
     'sumolib': 'pip install "sumo-mp[traci]"',
     'scipy': 'pip install "sumo-mp[vt]" (SciPy is required for --timescale variable)',
@@ -74,11 +74,10 @@ def resolve_binary(binary, *, gui=False, backend='traci', environ=None, which=sh
         for name in (executable, executable + '.exe'):
             candidate = Path(home) / 'bin' / name
             if candidate.is_file():
-                # Keep the GUI mapping working: return the matching sumo[.exe] path.
-                return str(Path(home) / 'bin' / (Path(binary).name + candidate.suffix))
+                return str(candidate)
     raise UsageError(
         f"SUMO executable '{executable}' was not found on PATH" + (' or in $SUMO_HOME/bin' if home else ''),
-        'install SUMO (for example pip install "sumo-mp[sumo]"), add its bin directory to PATH, '
+        'install SUMO, add its bin directory to PATH, '
         'set SUMO_HOME, or pass --binary /path/to/sumo')
 
 
