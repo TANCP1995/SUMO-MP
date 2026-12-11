@@ -208,12 +208,17 @@ class TransitPolicy:
                              self.lookahead, limit, distance_ok, bool(v.pressure_eligible), None if bits is None else bool(bits & 1 and bits & 16),
                              stops, remaining, stop_ok, default_beta)
         beta = self.eligibility(ctx) if custom else default_beta
-        # Check the value, not the type: numpy bools and integers are valid results.
-        try:
-            valid = not isinstance(beta, (str, bytes)) and beta in (0, 1)
-        except (TypeError, ValueError):
-            valid = False
-        if not valid:
+        # Accept binary real scalars only. Do not coerce arrays or complex values.
+        # NumPy remains optional; the ordinary Python path needs no NumPy import.
+        scalar = isinstance(beta, (bool, int, float))
+        if not scalar:
+            try:
+                import numpy as np
+            except ImportError:
+                pass
+            else:
+                scalar = isinstance(beta, np.generic) and beta.dtype.kind in 'biuf'
+        if not scalar or beta not in (0, 1):
             raise ValueError(f'transit_eligibility must return 0 or 1 for {vid}')
         return TransitDecision(ctx, bool(beta))
 
