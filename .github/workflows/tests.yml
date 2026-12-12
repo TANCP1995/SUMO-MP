@@ -1,0 +1,48 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, 'dev/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[traci,vt]"
+      - run: python -m unittest discover -s tests -v
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and check distributions
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Install and check the wheel in an isolated environment
+        run: |
+          python -m venv "$RUNNER_TEMP/sumo-mp-install"
+          py="$RUNNER_TEMP/sumo-mp-install/bin/python"
+          "$py" -m pip install "$(realpath dist/*.whl)[traci,vt]"
+          "$py" -m pip check
+          "$py" -I -c "import sumo_mp, sys; from pathlib import Path; assert Path(sumo_mp.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); print(sumo_mp.__version__)"
+          "$RUNNER_TEMP/sumo-mp-install/bin/sumo-mp" --version
+          "$RUNNER_TEMP/sumo-mp-install/bin/sumo-mp-topology" --version

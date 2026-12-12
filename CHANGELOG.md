@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add release-triggered PyPI Trusted Publishing using validated release assets, and lightweight cross-platform CI.
 - Document PyPI installation, version pinning, optional dependencies and release distribution; add package metadata links.
 
 ## [1.0.8]
