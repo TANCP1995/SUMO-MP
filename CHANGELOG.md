@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Document PyPI installation, version pinning, optional dependencies and release distribution; add package metadata links.
+
 ## [1.0.8]
 
 - Optimize subset observation using tiered TraCI vehicle subscriptions. Unobserved vehicles subscribe only to TypeID; observed vehicles subscribe to the required traffic state. Reuse current-step type labels and query missing labels directly.

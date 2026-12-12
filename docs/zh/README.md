@@ -8,16 +8,47 @@ SUMO-MP 是面向 SUMO 微观仿真的 Max-Pressure 信号控制 Python 软件�
 
 ## 安装
 
-需要 Python 3.10 或更高版本、单独安装的 SUMO，以及匹配的 TraCI 或 libsumo 接口。
-VT-MP 使用 SciPy 的线性规划求解器。安装提供的 Wheel：
+需要 Python 3.10 或更高版本，并[单独安装 Eclipse SUMO](https://sumo.dlr.de/docs/Installing/index.html)。SUMO-MP 不负责安装 SUMO 可执行文件。请使用与 SUMO 版本兼容的 TraCI 或 libsumo 接口。
+
+**通过 PyPI 安装（推荐）：**
+
+```sh
+python -m pip install "sumo-mp[traci,vt]"
+sumo-mp --version
+```
+
+可选依赖：
+
+| 选项 | 用途 |
+|---|---|
+| `traci` | 连接已有 SUMO 安装的 TraCI 客户端 |
+| `libsumo` | 进程内仿真接口（`--backend libsumo`） |
+| `vt` | VT-MP 可变决策间隔所需的 SciPy |
+| `dev` | 开发与打包工具 |
+
+如果现有环境已具备所需接口及依赖，可直接执行 `python -m pip install sumo-mp`。使用 libsumo 后端时，可执行 `python -m pip install "sumo-mp[libsumo,vt]"`。
+
+**升级或安装指定版本：**
+
+```sh
+python -m pip install --upgrade "sumo-mp[traci,vt]"
+python -m pip install "sumo-mp[traci,vt]==1.0.8"
+```
+
+为保证实验可复现性，除 SUMO-MP 版本外，还应记录 SUMO、Python 和接口版本。
+
+**其他安装方式：**
+
+从 [GitHub Releases](https://github.com/TANCP1995/SUMO-MP/releases) 下载对应版本的 Wheel，或从已检出的源码目录安装：
 
 ```sh
 python -m pip install "sumo_mp-1.0.8-py3-none-any.whl[traci,vt]"
-python -m sumo_mp --version
+python -m pip install ".[traci,vt]"
 ```
 
-若现有环境已具备依赖，可添加 `--no-deps`。闭环验证环境为 SUMO/TraCI 1.26.0、
-Python 3.12.7。测试范围见[验证报告](../../validation/README.md)。Wheel 不包含 SUMO 可执行文件。
+第二条命令仅用于源码目录。只有现有环境已具备全部所需依赖时才使用 `--no-deps`。软件包不包含实际实验路网或需求文件。
+
+闭环验证环境为 SUMO/TraCI 1.26.0、Python 3.12.7。测试范围见[验证报告](../../validation/README.md)。
 
 ## 使用方法
 

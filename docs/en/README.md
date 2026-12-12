@@ -9,19 +9,47 @@ libsumo. Existing route files, vehicle dynamics and network XML are not changed.
 
 ## Installation
 
-Requirements: Python >=3.10, SUMO installed separately, a matching TraCI or
-libsumo Python interface. SciPy is required for VT-MP. Install the supplied
-wheel:
+Use Python 3.10 or later and [install Eclipse SUMO separately](https://sumo.dlr.de/docs/Installing/index.html). SUMO-MP does not install the SUMO executable. Use a TraCI or libsumo interface compatible with your SUMO version.
+
+**Install from PyPI (recommended):**
+
+```sh
+python -m pip install "sumo-mp[traci,vt]"
+sumo-mp --version
+```
+
+Optional dependencies:
+
+| Extra | Purpose |
+|---|---|
+| `traci` | TraCI client for an existing SUMO installation |
+| `libsumo` | In-process SUMO interface (`--backend libsumo`) |
+| `vt` | SciPy, required for variable decision intervals (VT-MP) |
+| `dev` | Development and packaging tools |
+
+Use `python -m pip install sumo-mp` if the required interfaces and dependencies are already available. For the libsumo backend, use `python -m pip install "sumo-mp[libsumo,vt]"`.
+
+**Upgrade or reproduce a specific version:**
+
+```sh
+python -m pip install --upgrade "sumo-mp[traci,vt]"
+python -m pip install "sumo-mp[traci,vt]==1.0.8"
+```
+
+For reproducible experiments, record the SUMO, Python and interface versions as well as the SUMO-MP version.
+
+**Alternative installation methods:**
+
+Download the corresponding wheel from [GitHub Releases](https://github.com/TANCP1995/SUMO-MP/releases), or install from a checked-out source directory:
 
 ```sh
 python -m pip install "sumo_mp-1.0.8-py3-none-any.whl[traci,vt]"
-python -m sumo_mp --version
+python -m pip install ".[traci,vt]"
 ```
 
-Use the existing environment with `--no-deps` if the required dependencies are
-already present. The closed-loop validation environment used SUMO/TraCI
-1.26.0 and Python 3.12.7. See [validation](../../validation/README.md) for
-test coverage. The SUMO executable is not included in the wheel.
+The second command is for the source directory only. Use `--no-deps` only when all required dependencies are already installed. No experimental road networks or demand files are bundled with the package.
+
+The closed-loop validation environment used SUMO/TraCI 1.26.0 and Python 3.12.7. See [validation](../../validation/README.md) for test coverage.
 
 ## Usage
 

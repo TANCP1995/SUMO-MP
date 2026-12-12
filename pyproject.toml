@@ -31,6 +31,10 @@ sumo-mp-topology = "sumo_mp.cli:topology_main"
 
 [project.urls]
 Repository = "https://github.com/TANCP1995/SUMO-MP"
+Documentation = "https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/README.md"
+Changelog = "https://github.com/TANCP1995/SUMO-MP/blob/main/CHANGELOG.md"
+Issues = "https://github.com/TANCP1995/SUMO-MP/issues"
+PyPI = "https://pypi.org/project/sumo-mp/"
 "Author profile" = "https://tu-dresden.de/bu/verkehr/vis/vpa/die-professur/Beschaeftigte/dr-chaopeng-tan"
 ORCID = "https://orcid.org/0000-0003-4737-5304"
 "CV-MP paper" = "https://doi.org/10.1016/j.trb.2025.103387"
