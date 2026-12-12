@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.8]
+
+- Optimize subset observation using tiered TraCI vehicle subscriptions. Unobserved vehicles subscribe only to TypeID; observed vehicles subscribe to the required traffic state. Reuse current-step type labels and query missing labels directly.
+- Handle dynamic type changes, subscription downgrades and direct-reader fallback without changing the observation sample or pressure formulation. Subscription ownership and step/observation ordering requirements remain unchanged.
+- In the tested partial-observation cases, reduce direct TypeID queries by about 99.7% and achieve 2.55–3.32x overall runtime speedups. See [validation](validation/README.md) for measured cases and scope.
+- Preserve exact control and trip results in the tested configurations; no new API or dependency requirements.
+
 ## [1.0.7]
 
 - Check the configuration file, SUMO executable, display and optional Python packages before SUMO starts; report setup and configuration errors in one line with a hint (`--traceback` for the full traceback). Exit status 2 for setup/configuration errors, 1 for failures during the run.

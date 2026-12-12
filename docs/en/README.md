@@ -14,7 +14,7 @@ libsumo Python interface. SciPy is required for VT-MP. Install the supplied
 wheel:
 
 ```sh
-python -m pip install "sumo_mp-1.0.7-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.8-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -471,6 +471,8 @@ configured in the original `.sumocfg`, after `--` on the command line, or throug
 the Python `sumo_args` option.
 
 ## Performance
+
+For subset observation, the subscription reader requests only TypeID for unobserved vehicles and the required traffic-state fields for observed vehicles. Type labels are refreshed from the current subscription batch; missing labels use direct queries. Type changes must occur before `simulationStep()`, not between the step and observation.
 
 Run headless for experiments. `--reader auto` selects batched subscriptions when
 SUMO-MP owns a TraCI connection, otherwise direct getters; explicitly select

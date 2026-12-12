@@ -150,6 +150,23 @@ release. These results establish regression parity for the tested configurations
 not universal equivalence, a new performance guarantee or a stability proof.
 See [v1.0.7 regression evidence](v107_regression.json).
 
+## Validation of v1.0.8
+
+Tiered subscriptions were validated on Amsterdam and Lianyungang against v1.0.7.
+All 181 unit tests passed. Eighteen Amsterdam regression runs and twelve
+full-horizon Lianyungang runs matched across 357,617 paired records, including
+vehicle states, control decisions and trip outputs as applicable. Dynamic
+reader tests in real SUMO verified nine promotions and nine demotions.
+
+Amsterdam (1800 s, three timing repeats) achieved 3.32x and 3.17x overall
+median speedups at 20% and 50% private-car observation probabilities,
+respectively; direct TypeID queries fell by about 99.7%. Lianyungang
+(28 signals, 3600 s, seed 2, one paired run without detailed diagnostics)
+measured 3.01x and 2.55x overall speedups at 20% and 50% observation.
+The full-observation case showed no measured slowdown; its timing variation
+is not attributed to this change. These measurements are case-specific.
+See [v1.0.8 regression evidence](v108_regression.json).
+
 ## Scope
 
 Validation is for microscopic simulation with right-hand-traffic networks.

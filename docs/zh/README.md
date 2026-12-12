@@ -12,7 +12,7 @@ SUMO-MP 是面向 SUMO 微观仿真的 Max-Pressure 信号控制 Python 软件�
 VT-MP 使用 SciPy 的线性规划求解器。安装提供的 Wheel：
 
 ```sh
-python -m pip install "sumo_mp-1.0.7-py3-none-any.whl[traci,vt]"
+python -m pip install "sumo_mp-1.0.8-py3-none-any.whl[traci,vt]"
 python -m sumo_mp --version
 ```
 
@@ -344,6 +344,8 @@ controller.run(control_start=900, control_end=4500)
 不同实验请使用独立输出位置。SUMO 标准输出可在原 `.sumocfg`、命令行 `--` 之后或 Python `sumo_args` 中配置。
 
 ## 计算效率
+
+部分观测模式下，订阅读取器仅订阅非样本车辆的 TypeID，并订阅样本车辆所需的交通状态字段。每步从订阅结果更新类型标签，缺失时直接查询。车辆类型变更应在 `simulationStep()` 前进行，而不是在仿真步与观测之间进行。
 
 正式实验建议使用无界面模式。`--reader auto` 在本软件管理的 TraCI 连接上使用批量订阅，其他情况使用直接读取。
 仅在订阅由本软件管理时显式启用 `--reader subscription`。无需保存决策的 Python 实验可设置 `retain_records=False`。
