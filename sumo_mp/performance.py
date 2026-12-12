@@ -80,7 +80,10 @@ class VehicleReader:
     The ordered ID list is still authoritative. A missing subscription result
     falls back to the original getter. Never infer vClass or type from route ID.
     Caller owns the connection and must not mutate subscribed variables between
-    simulationStep and observation. Direct mode is safe for external API owners.
+    simulationStep and observation, including vehicle type changes. Subset
+    subscriptions request only the type label for unobserved vehicles. On a
+    demotion, discard the previous tier's final batch before state processing.
+    Direct mode is safe for external API owners.
     """
 
     def __init__(self, vehicle, mode, profile, fields=None, observed_types=None):
@@ -89,6 +92,7 @@ class VehicleReader:
         self.type_snapshot = {}
         self.profile = profile
         self.subscribed = set()
+        self.type_only = set()
         self.results = {}
         self.ids = ()
         self.variables = {k: v for k, v in VARIABLES.items() if hasattr(vehicle, k)}
@@ -98,6 +102,13 @@ class VehicleReader:
             'getAllSubscriptionResults',
             'getSubscriptionResults'
         ))) else 'direct'
+        if observed_types is not None and self.mode == 'subscription':
+            # Downgrading must remove any old traffic-state variables, even on
+            # backends that merge repeated subscription requests.
+            if not callable(getattr(vehicle, 'unsubscribe', None)):
+                self.mode = 'direct'
+            elif VARIABLES['getTypeID'] not in self.subscription_vars:
+                self.subscription_vars += (VARIABLES['getTypeID'],)
         # Bind once, not for each vehicle field.
         for name, var in self.variables.items():
             setattr(self, name, self._getter(name, var))
@@ -154,27 +165,93 @@ class VehicleReader:
     def getIDList(self):
         return self.ids
 
+    def _read_types(self, ids, data):
+        """Use current-step labels; query live only when a label is unavailable."""
+        type_var = VARIABLES['getTypeID']
+        raw_type = self.raw.getTypeID
+        profile = self.profile
+        labels = {}
+        subscription_hits = 0
+        with profile.measure('type_classification'):
+            for vid in ids:
+                values = data.get(vid)
+                typ = values.get(type_var) if values is not None else None
+                if typ is None:
+                    if profile.path:
+                        profile.count('type_getter_calls')
+                        with profile.measure('type_getter'):
+                            typ = raw_type(vid)
+                    else:
+                        typ = raw_type(vid)
+                else:
+                    subscription_hits += 1
+                labels[vid] = typ
+        profile.count('type_subscription_values_used', subscription_hits)
+        profile.count('type_discovery_vehicles', len(ids))
+        self.type_snapshot = labels
+        self.ids = tuple(vid for vid in ids if labels[vid] in self.observed_types)
+
+    def _begin_subset(self, teleporting):
+        teleporting = set(teleporting)
+        ids = tuple(vid for vid in self.ids if vid not in teleporting)
+        if self.mode != 'subscription':
+            self._read_types(ids, {})
+            return
+        active = set(ids)
+        type_vars = (VARIABLES['getTypeID'],)
+        try:
+            # Remove live subscriptions on starting teleports; departed IDs
+            # are automatically removed by SUMO. Never reuse their old values.
+            for vid in (self.subscribed | self.type_only) & teleporting:
+                self.raw.unsubscribe(vid)
+            self.subscribed.intersection_update(active)
+            self.type_only.intersection_update(active)
+            batch = self.raw.getAllSubscriptionResults() or {}
+            self.profile.count('subscription_batches')
+            # Trust only current results from subscriptions owned by this reader.
+            data = {vid: batch[vid] for vid in self.subscribed | self.type_only if vid in batch}
+            self._read_types(ids, data)
+            selected = set(self.ids)
+            for vid in ids:
+                full = vid in selected
+                tier = self.subscribed if full else self.type_only
+                other = self.type_only if full else self.subscribed
+                if vid in other:
+                    self.raw.unsubscribe(vid)
+                    other.remove(vid)
+                    self.profile.count('subscription_tier_changes')
+                if vid not in tier or vid not in data:
+                    # Register ownership before sending so fallback can also
+                    # clean up a subscription that failed after server creation.
+                    tier.add(vid)
+                    self.raw.subscribe(vid, self.subscription_vars if full else type_vars)
+                    self.profile.count('subscriptions_created' if full else 'type_only_subscriptions_created')
+                    if full:
+                        current = self.raw.getSubscriptionResults(vid)
+                        if current is not None:
+                            self.results[vid] = current
+                elif full:
+                    self.results[vid] = data[vid]
+        except (NotImplementedError, AttributeError) as exc:
+            self._fallback(exc)
+            self._read_types(ids, {})
+        except Exception as exc:
+            if type(exc).__name__ != 'TraCIException':
+                raise
+            self._fallback(exc)
+            self._read_types(ids, {})
+
     def begin(self, teleporting=()):
         self.ids = tuple(self.raw.getIDList())
         self.type_snapshot = {}
-        if self.observed_types is not None:
-            # Classify first, before subscribing to or reading any other vehicle field.
-            # SUMO IDs/type labels are the discovery mechanism, not a traffic estimate.
-            teleporting = set(teleporting)
-            self.type_snapshot = {vid: self.raw.getTypeID(vid) for vid in self.ids if vid not in teleporting}
-            self.ids = tuple(vid for vid in self.ids if self.type_snapshot.get(vid) in self.observed_types)
         self.results = {}
         self.profile.count('vehicle_id_lists')
+        if self.observed_types is not None:
+            self._begin_subset(teleporting)
+            return
         if self.mode != 'subscription':
             return
         active = set(self.ids) - set(teleporting)
-        if self.observed_types is not None:
-            # A vehicle can change type during a run. Stop subscriptions to
-            # newly unobserved, still-present vehicles before using any result.
-            unsubscribe = getattr(self.raw, 'unsubscribe', None)
-            if unsubscribe:
-                for vid in (self.subscribed - active) & self.type_snapshot.keys():
-                    unsubscribe(vid)
         self.subscribed.intersection_update(active)
         # Read fresh subscription results once, not one call per variable.
         data = self.raw.getAllSubscriptionResults() or {}
@@ -209,11 +286,12 @@ class VehicleReader:
         # Remove subscriptions owned by this reader when the API supports it.
         unsubscribe = getattr(self.raw, 'unsubscribe', None)
         if unsubscribe:
-            for vid in self.subscribed:
+            for vid in self.subscribed | self.type_only:
                 try:
                     unsubscribe(vid)
                 except Exception as err:
                     if type(err).__name__ != 'TraCIException' and (not isinstance(err, NotImplementedError)):
                         raise
         self.subscribed.clear()
+        self.type_only.clear()
         warnings.warn(f'Vehicle subscription unavailable; using direct getters: {exc}', RuntimeWarning, stacklevel=3)
