@@ -26,6 +26,7 @@ class Visit:
     lane: str | None = None
     upstream_entered: float | None = None
     onward_event: list | None = None
+    route: tuple | None = None
 
 
 class EventWindow:
@@ -193,15 +194,17 @@ class Observer:
                 return True
             return self.transit_gate.eligible(api, vid, vclass, route, idx, fraction, self.network)
 
+        has_class = hasattr(api.vehicle, 'getVehicleClass')
+        # Between decision epochs, a vehicle still on the same edge with the same route,
+        # route index and type keeps its visit: every field would be recomputed unchanged
+        # (Visit.progress is not read without observation regions).
+        reuse = not build_states and not self.regions and self.network is not None
         for vid in api.vehicle.getIDList():
             if vid in teleporting:
                 continue
             edge = api.vehicle.getRoadID(vid)
             old = self.previous.get(vid)
-            vclass = canonical_class(api.vehicle.getVehicleClass(vid)) if hasattr(
-                api.vehicle,
-                'getVehicleClass'
-            ) else 'passenger'
+            vclass = canonical_class(api.vehicle.getVehicleClass(vid)) if has_class else 'passenger'
             if self.vehicle_classes is not None and vclass not in self.vehicle_classes:
                 continue
             if not edge:
@@ -282,6 +285,12 @@ class Observer:
             route = tuple(api.vehicle.getRoute(vid))
             idx = api.vehicle.getRouteIndex(vid)
             if idx < 0 or idx >= len(route) or route[idx] != edge:
+                continue
+            if (reuse and old is not None and old.edge == edge and old.index == idx and old.route == route
+                    and api.vehicle.getTypeID(vid) == old.typ
+                    and (old.class_event is None or old.class_event[1][1] == vclass)
+                    and (old.movement[0] not in self.storage_lanes or api.vehicle.getLaneID(vid) == old.lane)):
+                current[vid] = old
                 continue
             movement = (
                 edge,
@@ -374,7 +383,7 @@ class Observer:
             upstream_entered = None
             if region is not None and region.contains(progress):
                 upstream_entered = (old.upstream_entered if continuing and old.upstream_entered is not None else now)
-            current[vid] = Visit(movement, entered, typ, edge, idx, progress, ff, event, class_event, storage_lane, upstream_entered, onward_event)
+            current[vid] = Visit(movement, entered, typ, edge, idx, progress, ff, event, class_event, storage_lane, upstream_entered, onward_event, route)
             if build_states:
                 states.append(VehicleState(
                     movement,
