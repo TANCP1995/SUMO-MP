@@ -126,5 +126,5 @@ Two smaller float effects appeared only in property tests and are accepted in th
 | OB-1 | `Observer.turns` gives a probability row per link | `observe.py:421` | — | property | holds |
 | SH-1 | `SwitchHistory.average` is the mean over (now − window, now], within [0, max loss] | `clearance.py:117` | — | property | holds |
 | IC-1 | inherited clearance equals the summed native yellow and red stages | `clearance.py` `inherit_clearances` | supported native programs | property | holds |
-| PM-1..3 | with identical class rates, `score_phase`, `effective_service` and `class_load` reduce to the aggregate model | `permissions.py` | demand ≥ 1e-6 (subnormal inputs excluded) | property | holds |
+| PM-2..3 | with identical class rates, `effective_service` and `class_load` reduce to the aggregate model (PM-1, `score_phase`, was removed with that unused function) | `permissions.py` | demand ≥ 1e-6 (subnormal inputs excluded) | property | holds |
 | PM-4 | `class_load` ≥ the load with the best class rate per resource | `permissions.py:44` | — | property | holds |

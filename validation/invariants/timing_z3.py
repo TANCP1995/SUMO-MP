@@ -214,10 +214,10 @@ check('CF-1', 'clearance_floor >= min, and its grid-aligned VT lower bound leave
 
 # ---------------------------------------------------------------- storage_interval
 def storage(st, g):
-    st_, g_ = R(st), R(g)
+    g_ = R(g)
     gk = gk_of(st, g)
     p, a = z3.Ints('p a')
-    P, mn = z3.ToReal(p) * g_, z3.ToReal(a) * st_
+    P = z3.ToReal(p) * g_
     lossv, q1, q2 = z3.Reals('loss q1 q2')  # q_b = space_b / rate_b (rate_b > 0)
     limit = zmin(lossv + q1, lossv + q2)
     lmin_n, c1 = ceil_aligned('lmin', a, gk)

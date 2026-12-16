@@ -335,7 +335,8 @@ class PermissionInvariants(unittest.TestCase):
     @settings(**dict(FAST, max_examples=60))
     @given(rows, classes, st.floats(0, 1))
     def test_PM_identical_rates_reduce_to_aggregate(self, rows, demand, discount):
-        from sumo_mp.permissions import score_phase, effective_service, class_load
+        # PM-1 (score_phase) was removed with that unused function.
+        from sumo_mp.permissions import effective_service, class_load
         from sumo_mp.core import Phase
         from sumo_mp.timing import local_load
         phases = self.resources(rows, identical=True)
@@ -343,10 +344,6 @@ class PermissionInvariants(unittest.TestCase):
         nominal = {}
         for r in phases[0]:
             nominal[r.movement] = nominal.get(r.movement, 0.) + r.rates['passenger']
-        pressure = {m: 1. + i for i, m in enumerate(MS[:3]) if any(m == k[0] and v > 0 for k, v in upstream.items())}
-        # PM-1: score_phase equals the aggregate MP score with identical class rates.
-        agg = discount * sum(pressure.get(m, 0.) * r for m, r in nominal.items())
-        self.assertAlmostEqual(score_phase(phases[0], pressure, upstream, discount=discount), agg, places=9)
         # PM-2: effective_service equals the nominal lane-summed rate.
         eff = effective_service(phases[0], upstream, nominal)
         for m in nominal:
