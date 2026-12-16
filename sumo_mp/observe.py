@@ -195,6 +195,8 @@ class Observer:
             return self.transit_gate.eligible(api, vid, vclass, route, idx, fraction, self.network)
 
         has_class = hasattr(api.vehicle, 'getVehicleClass')
+        # The class is only consumed by class filters/tracking, regions and state building.
+        need_class = build_states or self.vehicle_classes is not None or self.track_classes or bool(self.regions)
         # Between decision epochs, a vehicle still on the same edge with the same route,
         # route index and type keeps its visit: every field would be recomputed unchanged
         # (Visit.progress is not read without observation regions).
@@ -204,7 +206,7 @@ class Observer:
                 continue
             edge = api.vehicle.getRoadID(vid)
             old = self.previous.get(vid)
-            vclass = canonical_class(api.vehicle.getVehicleClass(vid)) if has_class else 'passenger'
+            vclass = (canonical_class(api.vehicle.getVehicleClass(vid)) if need_class else None) if has_class else 'passenger'
             if self.vehicle_classes is not None and vclass not in self.vehicle_classes:
                 continue
             if not edge:
