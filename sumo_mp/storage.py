@@ -9,7 +9,7 @@ from math import inf, isfinite
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from .network import canonical_class
-from .timing import StorageDecision, _ceil_grid, _floor_grid, _validate_grid
+from .timing import StorageDecision, _ceil_grid, _validate_grid
 
 
 class MovementStorage:
