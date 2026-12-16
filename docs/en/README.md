@@ -515,8 +515,23 @@ you call `initialize(traci)` and `update()` from your own loop, pass
 variables on the same connection (a new subscription for a vehicle replaces
 the previous one) and does not change vehicles between `simulationStep()` and
 `update()`. For Python runs without stored decisions set `retain_records=False`.
-Enable detailed diagnostics only when needed. libsumo can avoid TraCI socket
-round trips, but verify behavioral equivalence and benchmark it separately.
+Enable detailed diagnostics only when needed.
+
+The backend matters most for run time. Measured on generated scenarios
+(1,800 simulated seconds, seed 1, median of two runs on a shared 8-core Linux
+machine; SUMO 1.28):
+
+| Scenario | `traci` | `libtraci` | `libsumo` |
+|---|---:|---:|---:|
+| 3 × 3 grid, CV-MP | 20.4 s | 13.3 s | 5.4 s |
+| Corridor with buses, passenger weights, VT-MP | 20.3 s | 13.4 s | 6.4 s |
+| 3 × 3 grid, subset observation, VT-MP | 26.6 s | 20.7 s | 14.2 s |
+
+`libtraci` is SUMO's C++ TraCI client from `$SUMO_HOME/tools`. It starts SUMO as a
+separate process like `traci`, so `--gui` works, and produced byte-identical
+decisions to `traci` in these tests. `libsumo` runs SUMO inside the Python
+process (no GUI). Its Python package bundles its own SUMO build, so check that its
+version matches the SUMO version your results should refer to.
 
 ## Limitations
 
