@@ -99,7 +99,7 @@ sumo-mp scenario.sumocfg --pressure cv-mp -- --tripinfo-output trips.xml --stati
 
 | 选项 | 说明 | 默认值 |
 |---|---|---|
-| `--backend <TYPE>` | `traci` 或 `libsumo` | `traci` |
+| `--backend <TYPE>` | `traci`、`libtraci` 或 `libsumo`（见[计算效率](#计算效率)） | `traci` |
 | `--binary <FILE>` | SUMO 可执行文件 | `sumo` |
 | `--seed <INT>` | 仿真随机种子 | 0 |
 | `--gui` | 启用 SUMO-GUI（仅 TraCI） | 关闭 |

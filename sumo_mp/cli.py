@@ -34,9 +34,10 @@ def build_parser():
     group = parser.add_argument_group('Simulation')
     group.add_argument(
         '--backend',
-        choices=['traci', 'libsumo'],
+        choices=['traci', 'libtraci', 'libsumo'],
         default='traci',
-        help='Simulator interface: TraCI or libsumo.',
+        help='Simulator interface: TraCI (Python client), libtraci (SUMO\'s C++ TraCI client from '
+             '$SUMO_HOME/tools; separate SUMO process, faster) or libsumo (in-process, fastest, no GUI).',
     )
     group.add_argument('--binary', default='sumo', help='SUMO executable name or path.')
     group.add_argument('--gui', action='store_true', help='Open SUMO-GUI, start automatically and close on exit (TraCI only).')

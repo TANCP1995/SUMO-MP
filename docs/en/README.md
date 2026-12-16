@@ -110,7 +110,7 @@ A decision need not switch the green phase. `--interval` is not a cycle length.
 
 | Option | Description | Default |
 |---|---|---|
-| `--backend <TYPE>` | `traci` or `libsumo` | `traci` |
+| `--backend <TYPE>` | `traci`, `libtraci` or `libsumo` (see [Performance](#performance)) | `traci` |
 | `--binary <FILE>` | SUMO executable | `sumo` |
 | `--seed <INT>` | Simulation seed | 0 |
 | `--gui` | Use SUMO-GUI (TraCI only) | off |
