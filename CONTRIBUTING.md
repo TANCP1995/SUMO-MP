@@ -3,9 +3,14 @@
 Use an isolated Python environment. Install the package and test dependencies, then run:
 
 ```sh
-python -m pip install ".[vt]"
+python -m pip install ".[vt,test]"
 python -m unittest discover -s tests -v
 ```
+
+The `test` extra installs Hypothesis and z3. Without them the property-based tests
+and invariant proofs are skipped. `python validation/invariants/run_all.py` runs
+the z3 proofs and exhaustive checks on their own; see
+[validation/invariants](validation/invariants/README.md).
 
 Keep changes to control behavior separate from refactoring. Preserve the order
 of floating-point accumulation, signal transitions, route events and diagnostic

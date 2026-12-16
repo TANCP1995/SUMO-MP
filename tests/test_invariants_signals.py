@@ -10,16 +10,21 @@ import unittest
 
 try:
     from hypothesis import given, settings, assume, HealthCheck, strategies as st
-except ImportError:  # pragma: no cover
-    st = None
+except ImportError:  # pragma: no cover - the tests below are skipped
+    # Stubs absorb strategy construction at import time, so the module still loads.
+    from _property_support import assume, given, settings, st  # noqa: F401
+    HealthCheck = ()
+    HYPOTHESIS = False
+else:
+    HYPOTHESIS = True
 
 from sumo_mp import MPController
 
-if st is not None:
+if True:  # strategies are stubs without Hypothesis
     from test_inherited_clearance import api
 
 SETTINGS = dict(derandomize=True, deadline=None, max_examples=60,
-                suppress_health_check=list(HealthCheck) if st is not None else ())
+                suppress_health_check=list(HealthCheck) if HYPOTHESIS else ())
 HORIZON = 70
 
 
@@ -47,7 +52,7 @@ def _build(greens, clearances):
     return a
 
 
-if st is not None:
+if True:  # strategies are stubs without Hypothesis
     green_state = st.text(alphabet='rGgs', min_size=3, max_size=3).filter(
         lambda s: any(c in 'Gg' for c in s))
     scenario = st.fixed_dictionaries(dict(
@@ -107,7 +112,7 @@ def _timeline(a):
     return out
 
 
-@unittest.skipIf(st is None, 'hypothesis is not installed')
+@unittest.skipIf(not HYPOTHESIS, 'hypothesis is not installed')
 class SignalSequenceInvariants(unittest.TestCase):
 
     @settings(**SETTINGS)

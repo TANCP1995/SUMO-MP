@@ -7,8 +7,13 @@ import unittest
 
 try:
     from hypothesis import given, settings, assume, HealthCheck, strategies as st
-except ImportError:  # pragma: no cover
-    st = None
+except ImportError:  # pragma: no cover - the tests below are skipped
+    # Stubs absorb strategy construction at import time, so the module still loads.
+    from _property_support import assume, given, settings, st  # noqa: F401
+    HealthCheck = ()
+    HYPOTHESIS = False
+else:
+    HYPOTHESIS = True
 try:
     import scipy  # noqa: F401
 except ImportError:  # pragma: no cover
@@ -20,7 +25,7 @@ from sumo_mp.timing import (effective_loss, fixed_interval, planned_grid_bounds,
                             storage_interval, local_load, PreparedLoad)
 
 FAST = dict(derandomize=True, deadline=None, max_examples=150,
-            suppress_health_check=list(HealthCheck) if st is not None else ())
+            suppress_health_check=list(HealthCheck) if HYPOTHESIS else ())
 SLOW = dict(FAST, max_examples=40)
 STEPS = (0.1, 0.2, 0.25, 0.5, 1.0, 2.0)
 
@@ -29,7 +34,7 @@ def on_grid(x, grid):
     return abs(x / grid - round(x / grid)) <= 1e-9
 
 
-if st is not None:
+if True:  # strategies are stubs without Hypothesis
     lattice = st.fixed_dictionaries(dict(step=st.sampled_from(STEPS), gk=st.integers(1, 5),
                                          a=st.integers(1, 80), extra=st.integers(0, 120)))
     reals = st.floats(0, 200, allow_nan=False)
@@ -42,7 +47,7 @@ def bounds_of(lat):
     return step, grid, mn, mx
 
 
-@unittest.skipIf(st is None, 'hypothesis is not installed')
+@unittest.skipIf(not HYPOTHESIS, 'hypothesis is not installed')
 class TimingInvariants(unittest.TestCase):
 
     @settings(**FAST)

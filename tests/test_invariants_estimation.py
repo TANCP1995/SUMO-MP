@@ -11,8 +11,13 @@ from types import SimpleNamespace as NS
 
 try:
     from hypothesis import given, settings, HealthCheck, strategies as st
-except ImportError:  # pragma: no cover
-    st = None
+except ImportError:  # pragma: no cover - the tests below are skipped
+    # Stubs absorb strategy construction at import time, so the module still loads.
+    from _property_support import assume, given, settings, st  # noqa: F401
+    HealthCheck = ()
+    HYPOTHESIS = False
+else:
+    HYPOTHESIS = True
 
 from sumo_mp.core import VehicleState, movement_states
 from sumo_mp.weights import PassengerWeights, movement_mean_weights, upstream_mean_state_pair
@@ -25,7 +30,7 @@ from sumo_mp.observe import EventWindow, Observer
 from sumo_mp.clearance import SwitchHistory, inherit_clearances, Clearance
 
 FAST = dict(derandomize=True, deadline=None, max_examples=120,
-            suppress_health_check=list(HealthCheck) if st is not None else ())
+            suppress_health_check=list(HealthCheck) if HYPOTHESIS else ())
 MS = [('a', 'x'), ('b', 'x'), ('c', 'y'), ('x', 'p'), ('x', 'q'), ('y', 'p')]
 CLASSES = ['passenger', 'bus', 'tram', 'truck']
 TYPES = ['car', 'busT', 'tramT', 'CV']
@@ -38,7 +43,7 @@ def vehicle(**kw):
     return VehicleState(**base)
 
 
-if st is not None:
+if True:  # strategies are stubs without Hypothesis
     vstate = st.builds(
         vehicle, movement=st.sampled_from(MS + [('a', None)]), type_id=st.sampled_from(TYPES),
         vehicle_class=st.sampled_from(CLASSES), person_count=st.one_of(st.none(), st.integers(0, 60)),
@@ -47,7 +52,7 @@ if st is not None:
     weight_map = lambda keys: st.dictionaries(st.sampled_from(keys), st.floats(0, 50), max_size=3)
 
 
-@unittest.skipIf(st is None, 'hypothesis is not installed')
+@unittest.skipIf(not HYPOTHESIS, 'hypothesis is not installed')
 class WeightAndTransitInvariants(unittest.TestCase):
 
     @settings(**FAST)
@@ -141,7 +146,7 @@ class WeightAndTransitInvariants(unittest.TestCase):
             self.assertIs(projected, bus)
 
 
-@unittest.skipIf(st is None, 'hypothesis is not installed')
+@unittest.skipIf(not HYPOTHESIS, 'hypothesis is not installed')
 class TurningInvariants(unittest.TestCase):
 
     def assert_row(self, row, link=None):
@@ -213,13 +218,13 @@ def hall_deficit(demands, spaces):
     return best
 
 
-if st is not None:
+if True:  # strategies are stubs without Hypothesis
     access = st.frozensets(st.sampled_from(['l0', 'l1', 'l2', 'l3']), max_size=3)
     demands = st.dictionaries(access, st.floats(0, 20), max_size=5)
     spaces_s = st.fixed_dictionaries({l: st.floats(0, 15) for l in ['l0', 'l1', 'l2', 'l3']})
 
 
-@unittest.skipIf(st is None, 'hypothesis is not installed')
+@unittest.skipIf(not HYPOTHESIS, 'hypothesis is not installed')
 class StorageInvariants(unittest.TestCase):
 
     @settings(**FAST)
@@ -308,7 +313,7 @@ class StorageInvariants(unittest.TestCase):
             self.assertTrue(all(0 <= t['effective_rate'] <= t['head_rate'] + 1e-12 for t in rows))  # RC-2
 
 
-@unittest.skipIf(st is None, 'hypothesis is not installed')
+@unittest.skipIf(not HYPOTHESIS, 'hypothesis is not installed')
 class PermissionInvariants(unittest.TestCase):
     """sumo_mp/permissions.py: class-aware scoring and load reduce to the aggregate model."""
 
@@ -325,7 +330,7 @@ class PermissionInvariants(unittest.TestCase):
             phases.append(tuple(rs))
         return phases
 
-    if st is not None:
+    if True:  # strategies are stubs without Hypothesis
         rows = st.lists(st.lists(st.tuples(st.sampled_from(MS[:3]), st.fixed_dictionaries(
             {'passenger': st.floats(0.05, 1), 'bus': st.floats(0.05, 1)})), min_size=1, max_size=3,
             unique_by=lambda x: x[0]), min_size=1, max_size=3)
@@ -371,7 +376,7 @@ class PermissionInvariants(unittest.TestCase):
         self.assertGreaterEqual(class_load(phases, demand), local_load(relaxed, dict(offered)) - 1e-6)
 
 
-@unittest.skipIf(st is None, 'hypothesis is not installed')
+@unittest.skipIf(not HYPOTHESIS, 'hypothesis is not installed')
 class LedgerAndClearanceInvariants(unittest.TestCase):
 
     @settings(**FAST)

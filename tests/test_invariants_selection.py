@@ -8,19 +8,24 @@ import unittest
 
 try:
     from hypothesis import given, settings, HealthCheck, strategies as st
-except ImportError:  # pragma: no cover
-    st = None
+except ImportError:  # pragma: no cover - the tests below are skipped
+    # Stubs absorb strategy construction at import time, so the module still loads.
+    from _property_support import assume, given, settings, st  # noqa: F401
+    HealthCheck = ()
+    HYPOTHESIS = False
+else:
+    HYPOTHESIS = True
 
 from sumo_mp import MPController
 from sumo_mp.core import (Phase, VehicleState, select_phase, pressures, downstream_state,
                           movement_states, state_pair)
 
 FAST = dict(derandomize=True, deadline=None, max_examples=150,
-            suppress_health_check=list(HealthCheck) if st is not None else ())
+            suppress_health_check=list(HealthCheck) if HYPOTHESIS else ())
 MS = [('a', 'x'), ('b', 'x'), ('c', 'y'), ('d', 'y')]
 TOL = 1e-9
 
-if st is not None:
+if True:  # strategies are stubs without Hypothesis
     @st.composite
     def selection_case(draw):
         n = draw(st.integers(1, 4))
@@ -45,7 +50,7 @@ if st is not None:
             link_length=st.floats(10, 500), pressure_eligible=st.booleans()), min_size=min_size, max_size=12)
 
 
-@unittest.skipIf(st is None, 'hypothesis is not installed')
+@unittest.skipIf(not HYPOTHESIS, 'hypothesis is not installed')
 class SelectionInvariants(unittest.TestCase):
 
     @settings(**FAST)
