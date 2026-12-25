@@ -1,5 +1,6 @@
 # SUMO-MP
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.40555-b31b1b.svg)](https://arxiv.org/abs/2612.40555)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24838006.svg)](https://doi.org/10.5281/zenodo.24838006)
 [![PyPI](https://img.shields.io/pypi/v/sumo-mp)](https://pypi.org/project/sumo-mp/)
 [![Python](https://img.shields.io/pypi/pyversions/sumo-mp)](https://pypi.org/project/sumo-mp/)
@@ -8,7 +9,7 @@
 Max-Pressure traffic signal control for existing Eclipse SUMO simulations.
 SUMO-MP is a separate Python package; it does not modify SUMO itself.
 
-[English user guide](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/README.md) | [中文用户指南](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/zh/README.md)
+[Paper](https://arxiv.org/abs/2612.40555) | [Benchmark](https://github.com/TANCP1995/SUMO-MP-benchmark) | [English user guide](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/en/README.md) | [中文用户指南](https://github.com/TANCP1995/SUMO-MP/blob/main/docs/zh/README.md)
 
 ## Overview
 
@@ -85,13 +86,23 @@ if SUMO is not on PATH and `--gui` for visualization with TraCI.
 
 ## Citation
 
-If you use SUMO-MP in your research, please cite the software version and the relevant methodological papers.
+Please cite the framework paper, the software version you used and the relevant methodological papers.
+
+### Framework Paper
+
+Tan, C., Hu, Q., & Wang, M. (2026). [SUMO-MP: An Open, Unified, and Extensible Framework for Max-Pressure Traffic Signal Control](https://arxiv.org/abs/2612.40555). *arXiv:2612.40555*.
 
 ### Software Citation
 
 Tan, C. (2026). SUMO-MP: A modular framework for max-pressure traffic signal control in SUMO (v1.0.8). Zenodo. [DOI: 10.5281/zenodo.25132219](https://doi.org/10.5281/zenodo.25132219).
 
 Concept DOI (all versions): [10.5281/zenodo.24838006](https://doi.org/10.5281/zenodo.24838006).
+
+### Reproducibility Benchmark
+
+The [benchmark](https://github.com/TANCP1995/SUMO-MP-benchmark) includes the three networks, 111 reference runs and scripts to reproduce the paper’s results. The reference runs used SUMO-MP 1.0.7 and SUMO 1.26.0. If you use these materials, please also cite the archived benchmark.
+
+Tan, C. (2026). *SUMO-MP benchmark: manuscript reproduction package* (v1.0.0). Zenodo. [10.5281/zenodo.25594572](https://doi.org/10.5281/zenodo.25594572).
 
 ### Implemented Methods
 
