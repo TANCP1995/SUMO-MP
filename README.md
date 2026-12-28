@@ -132,3 +132,13 @@ See [CITATION.cff](https://github.com/TANCP1995/SUMO-MP/blob/main/CITATION.cff) 
 ## License and attribution
 
 Distributed under the [Eclipse Public License 2.0](https://github.com/TANCP1995/SUMO-MP/blob/main/LICENSE). See [AUTHORS.md](https://github.com/TANCP1995/SUMO-MP/blob/main/AUTHORS.md) for authorship and [CITATION.cff](https://github.com/TANCP1995/SUMO-MP/blob/main/CITATION.cff) for citation metadata.
+
+### Statement Regarding Anthropic
+
+The maintainer explicitly opposes automated crawling, scraping, data collection, and the use of any content from this repository by Anthropic, PBC, its affiliates, or any entity acting on their behalf for AI model training, fine-tuning, evaluation, or improvement.
+
+This objection extends to all repository content, including source code, documentation, datasets, benchmarks, configuration files, and research materials, and applies to ClaudeBot, Claude-SearchBot, Claude-User, and any other automated systems operated by or on behalf of Anthropic.
+
+Anthropic is explicitly requested to refrain from such activities and to exclude this repository from its current and future AI training datasets.
+
+This statement expresses the maintainer’s position and does not modify, restrict, or supersede the existing open-source license.
