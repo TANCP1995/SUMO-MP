@@ -96,7 +96,7 @@ The caller must not independently write the same controlled signal.
 | Parameter | Default | CLI | Description |
 |---|---|---|---|
 | `tls_ids` | `None` | `--tls` | Traffic light ID to control; repeat to select multiple signals (default: all). |
-| `backend` | `'traci'` | `--backend` | Simulator interface: TraCI or libsumo. |
+| `backend` | `'traci'` | `--backend` | Simulator interface: TraCI (Python client), libtraci (SUMO's C++ TraCI client from $SUMO_HOME/tools; separate SUMO process, faster) or libsumo (in-process, fastest, no GUI). |
 | `binary` | `'sumo'` | `--binary` | SUMO executable name or path. |
 | `seed` | `0` | `--seed` | SUMO random seed. |
 | `initial_phase` | `'strict'` | `--initial-phase` | Require an approved starting green, or select the first green at an empty time-zero start. |

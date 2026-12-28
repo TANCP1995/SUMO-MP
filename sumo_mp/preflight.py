@@ -15,6 +15,7 @@ from .simulation import simulation_command
 EXTRAS = {
     'traci': 'pip install "sumo-mp[traci]"',
     'libsumo': 'pip install "sumo-mp[libsumo]"',
+    'libtraci': 'libtraci ships with SUMO in $SUMO_HOME/tools; set SUMO_HOME to your SUMO installation',
     'sumolib': 'pip install "sumo-mp[traci]"',
     'scipy': 'pip install "sumo-mp[vt]" (SciPy is required for --timescale variable)',
 }
@@ -37,9 +38,14 @@ def split_sumo_args(argv):
     return argv[:i], argv[i + 1:]
 
 
-def require_module(name):
-    if importlib.util.find_spec(name) is None:
-        raise UsageError(f"Python module '{name}' is not installed", EXTRAS.get(name))
+def require_module(name, environ=None):
+    if importlib.util.find_spec(name) is not None:
+        return
+    # libtraci is not on PyPI for current SUMO releases; it is imported from $SUMO_HOME/tools.
+    home = (os.environ if environ is None else environ).get('SUMO_HOME')
+    if name == 'libtraci' and home and (Path(home) / 'tools' / 'libtraci').is_dir():
+        return
+    raise UsageError(f"Python module '{name}' is not installed", EXTRAS.get(name))
 
 
 def require_file(path, what):
@@ -57,7 +63,7 @@ def resolve_binary(binary, *, gui=False, backend='traci', environ=None, which=sh
     The returned value is the original argument unless the $SUMO_HOME fallback
     was needed. libsumo runs in-process and needs no executable.
     """
-    if backend != 'traci':
+    if backend == 'libsumo':
         return binary
     environ = os.environ if environ is None else environ
     executable, _ = simulation_command(binary, gui=gui, backend=backend)

@@ -99,7 +99,7 @@ sumo-mp scenario.sumocfg --pressure cv-mp -- --tripinfo-output trips.xml --stati
 
 | 选项 | 说明 | 默认值 |
 |---|---|---|
-| `--backend <TYPE>` | `traci` 或 `libsumo` | `traci` |
+| `--backend <TYPE>` | `traci`、`libtraci` 或 `libsumo`（见[计算效率](#计算效率)） | `traci` |
 | `--binary <FILE>` | SUMO 可执行文件 | `sumo` |
 | `--seed <INT>` | 仿真随机种子 | 0 |
 | `--gui` | 启用 SUMO-GUI（仅 TraCI） | 关闭 |
@@ -385,7 +385,19 @@ controller.run(control_start=900, control_end=4500)
 使用直接读取耗时 480 s，使用订阅 67 s，使用 libsumo 27 s（纯 SUMO 为 5 s）。在自己的循环中调用
 `initialize(traci)` 和 `update()` 时，如果自己的代码不在同一连接上订阅车辆变量（对同一车辆的新订阅会替换原有订阅），
 并且不在 `simulationStep()` 与 `update()` 之间修改车辆，可传入 `reader_mode='subscription'`。
-按需开启详细诊断。libsumo 可避免 TraCI socket 往返通信，但应独立验证控制结果及运行效率。
+按需开启详细诊断。
+
+运行时间主要取决于仿真接口。在生成的测试场景上测得（仿真 1,800 s，种子 1，共享的 8 核 Linux 机器上两次运行的中位数；SUMO 1.28）：
+
+| 场景 | `traci` | `libtraci` | `libsumo` |
+|---|---:|---:|---:|
+| 3 × 3 网格，CV-MP | 20.4 s | 13.3 s | 5.4 s |
+| 带公交的干道，乘客加权，VT-MP | 20.3 s | 13.4 s | 6.4 s |
+| 3 × 3 网格，部分观测，VT-MP | 26.6 s | 20.7 s | 14.2 s |
+
+`libtraci` 是 SUMO 自带的 C++ TraCI 客户端（位于 `$SUMO_HOME/tools`）。它与 `traci` 一样以独立进程启动 SUMO，因此支持 `--gui`，
+在上述测试中与 `traci` 的决策逐字节相同。`libsumo` 在 Python 进程内运行 SUMO（不支持图形界面），其 Python 软件包自带 SUMO，
+请确认其版本与结果所对应的 SUMO 版本一致。
 
 ## 适用范围与限制
 

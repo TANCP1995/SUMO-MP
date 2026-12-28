@@ -123,38 +123,6 @@ def class_load(phases, demand):
     return max(0.0, float(sol.fun))
 
 
-def score_phase(resources, pressure, upstream_by_class, *, discount=1.0):
-    """Preserve aggregate MP pressure; use class-state proportions for capacity.
-
-    This scoring rule is an engineering extension, not a stability theorem.
-    Eligible class contributions are disjoint. A shared resource is not
-    replicated as full capacity for each class. If all classes have identical
-    rate, exactly the aggregate MP score is obtained (up to roundoff).
-    """
-    if not isfinite(discount) or not 0 <= discount <= 1:
-        raise ValueError('Invalid discount')
-    by_m = defaultdict(dict)
-    for (m, c), u in upstream_by_class.items():
-        if not isfinite(u) or u < 0:
-            raise ValueError('Invalid upstream state')
-        if u > 0:
-            by_m[m][c] = u
-    if any((not isfinite(p) or p < 0 for p in pressure.values())):
-        raise ValueError('Invalid pressure')
-    total = {m: sum(us.values()) for m, us in by_m.items()}
-    score = 0.0
-    for r in resources:
-        m = r.movement
-        p = pressure.get(m, 0.0)
-        if p == 0:
-            continue
-        if total.get(m, 0.0) <= 0:
-            raise ValueError('Positive pressure without upstream state')
-        effective = sum((u * r.rates.get(c, 0.0) for c, u in by_m[m].items())) / total[m]
-        score += p * effective
-    return discount * score
-
-
 def receiving_limit(resources, receiving, possible_classes, *, factor=0.9, loss=0.0):
     """Robust nominal storage time bound for a declared possible inflow class set.
 

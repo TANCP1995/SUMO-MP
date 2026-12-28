@@ -9,7 +9,7 @@ from math import isfinite, inf
 from .permissions import effective_service
 from .network import canonical_class
 from .head_service import next_target
-from .timing import StorageDecision, _ceil_grid, _floor_grid
+from .timing import StorageDecision, _ceil_grid
 
 
 def resolve_service_model(pressure, model):

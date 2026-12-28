@@ -31,7 +31,7 @@ from .capacity import ConflictIndex, MovementCapacityModel
 from .weights import PassengerWeights, DEFAULT_VEHICLE_CLASSES, movement_mean_weights, upstream_mean_state_pair
 from .permissions import PermissionLoad, ReceivingPool, effective_service, permission_storage_interval
 from .network import canonical_class, _PERMISSION_CLASSES
-from .simulation import simulation_command
+from .simulation import BACKENDS, SOCKET_BACKENDS, import_backend, simulation_command
 from .storage import MovementStorage
 from .head_service import LaneHeadService
 from .effective_service import (resolve_service_model, LaneReceivingSpace, DischargeFeedback,
@@ -389,7 +389,7 @@ class MPController:
         self.capacity_report = capacity_report
         self.free_flow_times = free_flow_times
         pressure, self.length_weighted = normalize_pressure(pressure, length_weighted)
-        if timescale not in ('fixed', 'variable') or backend not in ('traci', 'libsumo'):
+        if timescale not in ('fixed', 'variable') or backend not in BACKENDS:
             raise ValueError('Invalid timescale or backend')
         numeric = [
             decision_interval,
@@ -1019,7 +1019,7 @@ class MPController:
             )
         # Freeze existing approved green states, only after validation of all selected TLS.
         self.observer.reader_mode = (
-            ('subscription' if self._owns_run and self.backend == 'traci' else 'direct')
+            ('subscription' if self._owns_run and self.backend in SOCKET_BACKENDS else 'direct')
             if self.reader_mode == 'auto' else self.reader_mode
         )
         self._service_movements = {tls: {m for p in sig.phases for m in p.service} for tls, sig in self.signals.items()}
@@ -2192,7 +2192,7 @@ class MPController:
                                           backend=self.backend, sumo_args=sumo_args)
         if self.timescale == 'variable':
             importlib.import_module('scipy.optimize')
-        api = importlib.import_module(self.backend)
+        api = import_backend(self.backend)
         self._owns_run = True
         with self.profile.measure('startup'):
             api.start([binary, '-c', str(self.sumocfg), '--seed', str(self.seed), *args])

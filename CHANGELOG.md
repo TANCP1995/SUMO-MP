@@ -4,6 +4,9 @@
 
 - Add release-triggered PyPI Trusted Publishing using validated release assets, and lightweight cross-platform CI.
 - Document PyPI installation, version pinning, optional dependencies and release distribution; add package metadata links.
+- Add `--backend libtraci`, SUMO's C++ TraCI client from `$SUMO_HOME/tools`: a separate SUMO process like traci (GUI supported) with faster protocol parsing and identical decisions.
+- Between decision epochs, reuse the visit of a vehicle whose edge, route, route index and type are unchanged, and read the vehicle class only when a step uses it. Decisions and signal events are unchanged.
+- Remove the unused `permissions.score_phase`.
 
 ## [1.0.8]
 

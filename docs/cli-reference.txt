@@ -1,8 +1,8 @@
-usage: sumo-mp [-h] [--version] [--config CONFIG] [--backend {traci,libsumo}]
-               [--binary BINARY] [--gui] [--gui-delay GUI_DELAY] [--seed SEED]
-               [--end-time END_TIME] [--control-start CONTROL_START]
-               [--control-end CONTROL_END] [--tls TLS]
-               [--initial-phase {strict,first-green}]
+usage: sumo-mp [-h] [--version] [--config CONFIG]
+               [--backend {traci,libtraci,libsumo}] [--binary BINARY] [--gui]
+               [--gui-delay GUI_DELAY] [--seed SEED] [--end-time END_TIME]
+               [--control-start CONTROL_START] [--control-end CONTROL_END]
+               [--tls TLS] [--initial-phase {strict,first-green}]
                [--reader {auto,direct,subscription}]
                [--pressure {q,q-halt,pw,cv-mp}]
                [--length-weighted | --no-length-weighted]
@@ -90,9 +90,11 @@ options:
                         alone). (default: None)
 
 Simulation:
-  --backend {traci,libsumo}
-                        Simulator interface: TraCI or libsumo. (default:
-                        traci)
+  --backend {traci,libtraci,libsumo}
+                        Simulator interface: TraCI (Python client), libtraci
+                        (SUMO's C++ TraCI client from $SUMO_HOME/tools;
+                        separate SUMO process, faster) or libsumo (in-process,
+                        fastest, no GUI). (default: traci)
   --binary BINARY       SUMO executable name or path. (default: sumo)
   --gui                 Open SUMO-GUI, start automatically and close on exit
                         (TraCI only). (default: False)
