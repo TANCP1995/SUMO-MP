@@ -23,6 +23,7 @@ keywords = ["SUMO", "max-pressure", "traffic signal control", "transportation", 
 traci = ["traci>=1.20"]
 libsumo = ["libsumo>=1.20"]
 vt = ["scipy>=1.9"]
+test = ["hypothesis>=6", "z3-solver>=4.12"]
 dev = ["scipy>=1.9", "build>=1.2", "twine>=5"]
 
 [project.scripts]
